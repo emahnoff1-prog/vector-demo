@@ -101,9 +101,11 @@ function suggest(){
   const names=[...requests.map(r=>r.title),...nomenclature.map(n=>n.name)];
   byId('suggestions').innerHTML=[...new Set(names)].filter(t=>norm(t).includes(norm(rf.title.value))).slice(0,20).map(t=>`<option value="${escapeHtml(t)}"></option>`).join('');
   const known=directory().filter(x=>x.category===rf.category.value);
-  byId('matches').innerHTML=known.map(x=>`<button type="button" class="secondary-button" data-email="${escapeHtml(x.email)}">＋ ${escapeHtml(x.name||x.email)}</button>`).join('')+(rf.title.value.trim()?`<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent(rf.title.value+' поставщик контакты')}">Искать новых поставщиков ↗</a>`:'');
+  const box=byId('matches');
+  const excluded=new Set([...box.querySelectorAll('input:not(:checked)')].map(el=>el.value));
+  box.innerHTML=known.map(x=>`<label class="checkline"><input type="checkbox" value="${escapeHtml(x.email)}" ${excluded.has(x.email)?'':'checked'}>${escapeHtml([x.name,x.email].filter(Boolean).join(' · '))}</label>`).join('')||'<small>В базе пока нет поставщиков этой категории. Можно сохранить черновик без адресов.</small>';
+  if(rf.title.value.trim())box.innerHTML+=`<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent(rf.title.value+' поставщик контакты')}">Искать новых поставщиков ↗</a>`;
 }
-byId('matches').onclick=e=>{const email=e.target.dataset.email;if(email)rf.recipients.value=[...new Set([...rf.recipients.value.split(/[,;\n]/).map(s=>s.trim()).filter(Boolean),email])].join(', ')};
 rf.title.oninput=suggest;
 rf.title.onchange=()=>{rf.title.value=[...requests.map(r=>r.title),...nomenclature.map(n=>n.name)].find(t=>norm(t)===norm(rf.title.value))||rf.title.value};
 rf.category.onchange=suggest;
@@ -177,7 +179,10 @@ profileForm.onsubmit=async e=>{
 function scrollToComposer(){document.getElementById('requestComposer').scrollIntoView({behavior:'smooth',block:'start'});document.querySelector('#requestForm [name="title"]').focus({preventScroll:true});}
 document.getElementById('newRequest').addEventListener('click',scrollToComposer);
 
-document.getElementById('requestForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const data=new FormData(form);const title=String(data.get('title')||'').trim();const category=String(data.get('category')||'').trim();const recipients=[...new Set(String(data.get('recipients')||'').split(/[\n,;]+/).map(value=>value.trim()).filter(Boolean))];if(!title||!recipients.length){toast('Укажите адрес поставщика');return;}const requestFile=form.elements.requestFile.files?.[0];const customer=data.get('customer').trim(),module=Number(data.get('module')),card=office.cards.find(c=>c.id===Number(data.get('card')));if(!customer||!/^https?:\/\//i.test(data.get('productUrl'))){toast('Укажите заказчика и ссылку http или https');return;}if(apiMode){if(!window.confirm(`Отправить запрос «${title}» отдельными письмами ${recipients.length} получателям?\nКарта: ${card?.name||"нет"}\nЛичные контакты: ${data.has("share")?"да":"нет"}`))return;try{const created=await vectorApi.request('/requests',{method:'POST',body:{title,customer,module,category,quantity:Number(data.get('quantity'))||1,product_url:String(data.get('productUrl')||'').trim(),notes:String(data.get('notes')||'').trim()}});if(requestFile){const upload=new FormData();upload.append('file',requestFile);await vectorApi.request(`/requests/${created.id}/attachments`,{method:'POST',body:upload});}const result=await vectorApi.request(`/requests/${created.id}/send`,{method:'POST',body:{recipients,card_id:card?.id||null,include_contacts:data.has('share')}});await loadServerData();form.reset();fillRecipientBox();byId('filters').replaceChildren();byId('searchInput').value='';render();toast(result.failed?`Отправлено: ${result.sent}, с ошибкой: ${result.failed}. Статусы сохранены.`:`Запрос отправлен ${result.sent} получателям`);}catch(error){await loadServerData().catch(()=>{});toast(error.message||'Не удалось отправить запрос');}document.getElementById('requests').scrollIntoView({behavior:'smooth',block:'start'});return;}const id=`ЗК-${new Date().getFullYear()}-${Date.now()}`;requests.unshift({id,title,customer,module,author:profile.fullName,card_name:card?.name,contacts:data.has('share')?[profile.phone,profile.email].filter(Boolean).join(' · '):'',category,quantity:Number(data.get('quantity'))||1,productUrl:String(data.get('productUrl')||'').trim(),notes:String(data.get('notes')||'').trim(),recipients,attachedFiles:[requestFile?.name||'',card?.filename].filter(Boolean),responses:[],offers:0,price:0,status:'Черновик запроса КП',state:'progress',createdAt:new Date().toISOString()});localStorage.setItem(storageKey,JSON.stringify(requests));form.reset();fillRecipientBox();byId('filters').replaceChildren();byId('searchInput').value='';render();render(document.getElementById('searchInput').value);toast('Черновик запроса сохранён. Рассылка появится после подключения почтового сервиса.');document.getElementById('requests').scrollIntoView({behavior:'smooth',block:'start'});});
+document.getElementById('requestForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const data=new FormData(form);const title=String(data.get('title')||'').trim();const category=String(data.get('category')||'').trim();const recipients=[...new Set([...byId('matches').querySelectorAll('input:checked')].map(el=>el.value).concat(String(data.get('recipients')||'').split(/[\n,;]+/)).map(v=>v.trim().toLowerCase()).filter(Boolean))];
+if(!title){toast('Укажите позицию');return}
+if(recipients.length>50||recipients.some(v=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))){toast('Проверьте адреса. За одну отправку доступно до 50 адресов.');return}
+const requestFile=form.elements.requestFile.files?.[0];const customer=data.get('customer').trim(),module=Number(data.get('module')),card=office.cards.find(c=>c.id===Number(data.get('card')));if(!customer||!/^https?:\/\//i.test(data.get('productUrl'))){toast('Укажите заказчика и ссылку http или https');return;}if(apiMode){if(recipients.length&&!window.confirm(`Отправить запрос «${title}» отдельными письмами ${recipients.length} получателям?\n${recipients.join(", ")}\nКарта: ${card?.name||"нет"}\nЛичные контакты: ${data.has("share")?"да":"нет"}`))return;try{const created=await vectorApi.request('/requests',{method:'POST',body:{title,customer,module,category,quantity:Number(data.get('quantity'))||1,product_url:String(data.get('productUrl')||'').trim(),notes:String(data.get('notes')||'').trim()}});if(requestFile){const upload=new FormData();upload.append('file',requestFile);await vectorApi.request(`/requests/${created.id}/attachments`,{method:'POST',body:upload});}const result=recipients.length?await vectorApi.request(`/requests/${created.id}/send`,{method:'POST',body:{recipients,card_id:card?.id||null,include_contacts:data.has('share')}}):null;await loadServerData();form.reset();byId('matches').replaceChildren();fillRecipientBox();byId('filters').replaceChildren();byId('searchInput').value='';render();toast(!result?'Черновик сохранён без отправки. Добавьте поставщика и откройте запрос.':result.failed?`Отправлено: ${result.sent}, с ошибкой: ${result.failed}. Статусы сохранены.`:`Запрос отправлен ${result.sent} получателям`);}catch(error){await loadServerData().catch(()=>{});toast(error.message||'Не удалось отправить запрос');}document.getElementById('requests').scrollIntoView({behavior:'smooth',block:'start'});return;}const id=`ЗК-${new Date().getFullYear()}-${Date.now()}`;requests.unshift({id,title,customer,module,author:profile.fullName,card_name:card?.name,contacts:data.has('share')?[profile.phone,profile.email].filter(Boolean).join(' · '):'',category,quantity:Number(data.get('quantity'))||1,productUrl:String(data.get('productUrl')||'').trim(),notes:String(data.get('notes')||'').trim(),recipients,attachedFiles:[requestFile?.name||'',card?.filename].filter(Boolean),responses:[],offers:0,price:0,status:'Черновик запроса КП',state:'progress',createdAt:new Date().toISOString()});localStorage.setItem(storageKey,JSON.stringify(requests));form.reset();byId('matches').replaceChildren();fillRecipientBox();byId('filters').replaceChildren();byId('searchInput').value='';render();render(document.getElementById('searchInput').value);toast('Черновик запроса сохранён. Рассылка появится после подключения почтового сервиса.');document.getElementById('requests').scrollIntoView({behavior:'smooth',block:'start'});});
 document.getElementById('searchInput').addEventListener('input',e=>render(e.target.value));
 document.getElementById('refreshRequests').addEventListener('click',event=>{
   const button=event.currentTarget;button.classList.add('is-refreshing');button.disabled=true;
@@ -213,6 +218,27 @@ function openRequestDetails(request){
     const notes=prompt('Комментарий к предложению','')||'';
     try{await vectorApi.request(`/requests/${request.id}/quotes`,{method:'POST',body:{supplier_name:company.trim(),supplier_email:email.trim()||null,amount:price,currency:'RUB',notes}});await loadServerData();const fresh=requests.find(item=>item.id===request.id)||request;openRequestDetails(fresh);toast('Цена из КП добавлена в общую сводку');}catch(error){toast(error.message||'Не удалось сохранить цену');}
   });
+  if(!request.recipients.length&&(!apiMode||request.user_id===currentUser.id)){
+    const retry=document.createElement('button');
+    retry.className='secondary-button';retry.textContent='Подобрать получателей';
+    retry.onclick=async()=>{
+      const values=directory().filter(x=>x.category===request.category).map(x=>x.email);
+      const input=prompt('Поставщики по категории. Проверьте или дополните адреса через запятую.',values.join(', '));
+      const recipients=[...new Set((input||'').split(/[,;\n]/).map(s=>s.trim().toLowerCase()).filter(Boolean))];
+      if(!recipients.length)return;
+      try{
+        if(apiMode){
+          if(!confirm('Отправить запрос с сохранёнными файлами без карты и личных контактов?\\n'+recipients.join(', ')))return;
+          const result=await vectorApi.request('/requests/'+request.id+'/send',{method:'POST',body:{recipients}});
+          await loadServerData(); toast('Отправлено: '+result.sent+' · Ошибок: '+result.failed);
+        }else{
+          request.recipients=recipients;localStorage.setItem(storageKey,JSON.stringify(requests));render();
+        }
+        requestDetailsDialog.close();
+      }catch(err){alert(err.message)}
+    };
+    body.prepend(retry);
+  }
   requestDetailsDialog.showModal();
 }
 document.getElementById('closeRequestDetails').addEventListener('click',()=>requestDetailsDialog.close());
@@ -229,13 +255,13 @@ if(apiMode){requests=[];nomenclature=[];profile={};categories=[]}renderCategoryO
 setProfileForm();updateProfileLabel();
 render();
 if(apiMode){
-  byId('modeNote').textContent='Отдельное письмо каждому поставщику. Заказчик и модуль видны только сотрудникам.';
+  byId('modeNote').textContent='Проверьте получателей перед отправкой. Если адресов нет, сохранится черновик.';
   const loginDialog=document.getElementById('loginDialog');
   const loginForm=document.getElementById('loginForm');
   const loginError=document.getElementById('loginError');
   const logoutButton=document.getElementById('logoutButton');
   logoutButton.hidden=false;
-  document.querySelector('#requestForm button[type="submit"]').innerHTML='Отправить запрос КП <span>→</span>';
+  document.querySelector('#requestForm button[type="submit"]').innerHTML='Продолжить <span>→</span>';
   loginDialog.addEventListener('cancel',event=>event.preventDefault());
   loginForm.addEventListener('submit',async event=>{
     event.preventDefault();

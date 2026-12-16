@@ -15,59 +15,38 @@ navLinks.forEach(link=>link.addEventListener('click',event=>{
 }));
 if(location.hash==='#price-analysis')showPage('price-analysis');
 
-const offerList=document.getElementById('analysisOffers');
-const addOfferButton=document.getElementById('addAnalysisOffer');
-function addOfferRow(){
-  const row=document.createElement('div');row.className='analysis-offer-row';
-  row.innerHTML='<div class="offer-main"><input name="offerSupplier" aria-label="Поставщик" placeholder="Поставщик" required><input name="offerUrl" type="url" aria-label="Ссылка на предложение" placeholder="https://сайт/товар" required><input name="offerPrice" type="number" min="0.01" step="0.01" aria-label="Цена предложения" placeholder="Цена" required><button type="button" class="remove-offer" aria-label="Удалить предложение">×</button></div><div class="offer-meta"><label>НДС<select name="offerVatStatus"><option value="unknown">Неизвестно</option><option value="included">Включён</option><option value="excluded">Не включён</option></select></label><label>Доставка<input name="offerDelivery" type="number" min="0" step="0.01" placeholder="0" /></label><label>Единица<input name="offerUnit" value="шт" maxlength="80" required /></label></div>';
-  row.querySelector('.remove-offer').addEventListener('click',()=>{row.remove();updateCoverage();});offerList.appendChild(row);updateCoverage();
+
+const marketForm=byId('analysisForm'), output=byId('analysisResult');
+const initialMarket=output.innerHTML;
+byId('marketMode').textContent=apiMode
+  ?'Поиск по названию и артикулу в открытом интернете. Цены в рублях без учёта доставки.'
+  :'GitHub Pages · демонстрация формы. Поиск по реальным сайтам доступен только на сервере организации.';
+const rub=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB'}).format(n);
+function showMarket(data){
+  const {source,offers,checked}=data;
+  const average=data.average==null?null:Number(data.average);
+  const title=escapeHtml(source.name);
+  const links=offers.map(o=>`<a class="vline" target="_blank" rel="noopener noreferrer" href="${escapeHtml(o.url)}"><strong>${escapeHtml(new URL(o.url).hostname)} ↗</strong>${rub(o.price)}</a>`).join('');
+  const summary=average==null?'<p>Недостаточно данных. Для средней цены нужно минимум пять других сайтов с сопоставимыми предложениями.</p>':
+    `<div class="result-kicker">СРЕДНЯЯ ЦЕНА</div><div class="result-price">${rub(average)}</div>
+     <p>${source.price==average?'Цена совпадает со средней':`Исходная цена ${source.price>average?'выше':'ниже'} средней на ${rub(Math.abs(source.price-average))}`}</p>
+     <div class="result-compare"><div class="result-stat"><small>Минимум</small><strong>${rub(offers[0].price)}</strong></div><div class="result-stat"><small>Максимум</small><strong>${rub(offers.at(-1).price)}</strong></div></div>`;
+  output.innerHTML=`<div class="result-summary"><h3>${title}</h3><p>Исходная цена · ${rub(source.price)}</p>${summary}
+    <small>Прочитано карточек на других сайтах · ${checked} | Подходящих · ${offers.length}</small>${links}
+    <p class="result-disclaimer">Сверьте комплектацию, единицы измерения и НДС. Самое дешёвое предложение указано первым.</p></div>`;
 }
-const analysisForm=document.getElementById('analysisForm');
-const analysisResult=document.getElementById('analysisResult');
-const initialResult=analysisResult.innerHTML;
-function updateCoverage(){
-  const hosts=new Set();
-  for(const field of analysisForm.querySelectorAll('[name=sourceUrl],[name=offerUrl]')){
-    field.setCustomValidity('');
-    const url=safeUrl(field.value);
-    if(!url){
-      if(field.value) field.setCustomValidity('Укажите ссылку HTTP или HTTPS');
-      continue;
-    }
-    const host=new URL(url).hostname.toLowerCase().replace(/^www\./,'').replace(/\.$/,'');
-    if(hosts.has(host)) field.setCustomValidity('Этот сайт уже указан. Выберите другой сайт.');
-    hosts.add(host);
-  }
-  addOfferButton.disabled=offerList.childElementCount>=19;
-  document.getElementById('coverage').textContent='Указано сайтов — '+hosts.size+' из 20. Минимум 5, включая исходный.';
-  analysisResult.innerHTML=initialResult;
-  return hosts.size;
-}
-analysisForm.addEventListener('input',updateCoverage);
-addOfferButton.addEventListener('click',addOfferRow);
-for(let i=0;i<4;i++) addOfferRow();
-const formatCurrency=(amount,currency)=>new Intl.NumberFormat('ru-RU',{style:'currency',currency,maximumFractionDigits:2}).format(amount);
-function safeUrl(value){try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url.href:null;}catch{return null;}}
-function safeText(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
-analysisForm.addEventListener('submit',async event=>{
-  event.preventDefault();
-  const siteCount=updateCoverage();
-  if(!analysisForm.reportValidity())return;
-  if(siteCount<5 || siteCount>20){
-    toast('Для расчёта нужны от 5 до 20 разных сайтов, включая исходный');
+marketForm.oninput=()=>output.innerHTML=initialMarket;
+marketForm.onsubmit=async e=>{
+  e.preventDefault();
+  const url=marketForm.elements.sourceUrl.value.trim();
+  if(!apiMode){
+    output.innerHTML='<div class="result-empty"><strong>Нужен сервер Вектора</strong><p>GitHub Pages не выполняет поиск по магазинам. Ссылка не отправлена. Для реального расчёта откройте серверную версию.</p></div>';
     return;
   }
-  const data=new FormData(analysisForm);const product=data.get('product').trim();const currency=data.get('currency');
-  const sourceUrl=safeUrl(data.get('sourceUrl'));const sourcePrice=Number(data.get('sourcePrice'));const sourceVatStatus=data.get('sourceVatStatus');const sourceUnit=String(data.get('sourceUnit')).trim();const sourceDeliveryRaw=String(data.get('sourceDelivery')).trim();const sourceDelivery=sourceDeliveryRaw?Number(sourceDeliveryRaw):0;
-  const offers=[...offerList.querySelectorAll('.analysis-offer-row')].map(row=>{const deliveryRaw=row.querySelector('[name="offerDelivery"]').value.trim();return{supplier:row.querySelector('[name="offerSupplier"]').value.trim(),url:safeUrl(row.querySelector('[name="offerUrl"]').value),price:Number(row.querySelector('[name="offerPrice"]').value),vatStatus:row.querySelector('[name="offerVatStatus"]').value,unit:row.querySelector('[name="offerUnit"]').value.trim(),delivery:deliveryRaw?Number(deliveryRaw):0};});
-  if(!sourceUrl){analysisForm.querySelector('[name="sourceUrl"]').setCustomValidity('Введите корректную ссылку, начинающуюся с https://');analysisForm.reportValidity();analysisForm.querySelector('[name="sourceUrl"]').setCustomValidity('');return;}
-  const invalid=offers.find(o=>!o.supplier||!o.url||!Number.isFinite(o.price)||o.price<=0||!Number.isFinite(o.delivery)||o.delivery<0);
-  if(!offers.length||invalid||!sourceUnit||!Number.isFinite(sourceDelivery)||sourceDelivery<0){document.getElementById('toast').textContent='Проверьте поставщика, ссылку, цену, доставку и единицу измерения';document.getElementById('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>document.getElementById('toast').classList.remove('show'),2800);return;}
-  if(offers.some(o=>o.vatStatus!==sourceVatStatus)||offers.some(o=>o.unit.toLocaleLowerCase('ru-RU')!==sourceUnit.toLocaleLowerCase('ru-RU'))){document.getElementById('toast').textContent='Сравнение возможно при одинаковых единицах измерения и статусе НДС';document.getElementById('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>document.getElementById('toast').classList.remove('show'),2800);return;}
-  if(window.vectorApi.enabled){try{await vectorApi.request('/price-analysis',{method:'POST',body:{product,source_url:sourceUrl,source_amount:sourcePrice,currency,source_vat_status:sourceVatStatus,source_delivery_amount:sourceDeliveryRaw?sourceDelivery:null,source_unit:sourceUnit,offers:offers.map(offer=>({supplier:offer.supplier,url:offer.url,amount:offer.price,vat_status:offer.vatStatus,delivery_amount:offer.delivery?offer.delivery:null,unit:offer.unit}))}});}catch(error){document.getElementById('toast').textContent=error.message||'Не удалось сохранить анализ';document.getElementById('toast').classList.add('show');clearTimeout(window.toastTimer);window.toastTimer=setTimeout(()=>document.getElementById('toast').classList.remove('show'),2800);return;}}
-  const sourceTotal=sourcePrice+sourceDelivery;const allPrices=[sourceTotal,...offers.map(o=>o.price+o.delivery)];const average=allPrices.reduce((a,b)=>a+b,0)/allPrices.length;
-  const bestOffer=offers.reduce((best,current)=>current.price+current.delivery<best.price+best.delivery?current:best,offers[0]);
-  const sourceWins=sourceTotal<=bestOffer.price+bestOffer.delivery;const bestPrice=sourceWins?sourceTotal:bestOffer.price+bestOffer.delivery;const saved=sourceTotal-bestPrice;const winner=sourceWins?{supplier:'Исходное предложение',url:sourceUrl}:bestOffer;
-  const percent=sourceTotal?Math.max(0,saved/sourceTotal*100):0;
-  document.getElementById('analysisResult').innerHTML=`<div class="result-summary"><div class="result-kicker">СРЕДНЯЯ ЦЕНА С ДОСТАВКОЙ</div><div class="result-price">${formatCurrency(average,currency)}</div><small style="display:block;font-size:12px;margin:4px 0 10px">Учтено сайтов — ${siteCount} · Цены введены вручную</small><div class="result-caption">${safeText(product)} · ${safeText(sourceUnit)} · НДС: ${safeText(sourceVatStatus==='unknown'?'неизвестно':sourceVatStatus==='included'?'включён':'не включён')}</div><div class="result-compare"><div class="result-stat"><small>Лучшая цена с доставкой</small><strong>${formatCurrency(bestPrice,currency)}</strong></div><div class="result-stat"><small>${sourceWins?'Исходное предложение':'Экономия к исходной цене'}</small><strong class="${sourceWins?'':'saving-positive'}">${sourceWins?'минимум в выборке':`${formatCurrency(saved,currency)} · ${percent.toFixed(1)}%`}</strong></div></div><div class="result-stat"><small>Максимальная цена с доставкой</small><strong>${formatCurrency(Math.max(...allPrices),currency)}</strong></div><div class="best-source"><span>${sourceWins?'ИСХОДНЫЙ САЙТ — ЛУЧШАЯ ЦЕНА':'САМЫЙ ВЫГОДНЫЙ ПОСТАВЩИК · '+safeText(winner.supplier)}</span><a href="${winner.url}" target="_blank" rel="noopener noreferrer">Открыть предложение ↗</a></div><p class="result-disclaimer">Метод: среднее арифметическое цены товара и указанной доставки. НДС между предложениями не пересчитывается; наличие и совпадение характеристик проверьте вручную.</p></div>`;
-});
+  const button=marketForm.querySelector('button');
+  button.disabled=true;marketForm.elements.sourceUrl.readOnly=true;
+  output.innerHTML='<div class="result-empty">Читаем карточку товара и ищем предложения…</div>';
+  try{showMarket(await vectorApi.request('/market',{method:'POST',body:{url}}))}
+  catch(err){output.innerHTML=`<div class="result-empty">${escapeHtml(err.message)}</div>`}
+  finally{button.disabled=false;marketForm.elements.sourceUrl.readOnly=false}
+};

@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f5f7f8" />
   <title>Вектор — анализатор закупок</title>
-  <link rel="stylesheet" href="styles.css?v=20261216r2" />
+  <link rel="stylesheet" href="styles.css?v=market3" />
   <link rel="stylesheet" href="analysis.css" />
   <link rel="stylesheet" href="vector-theme.css" />
   <link rel="stylesheet" href="actualization.css" />
@@ -57,8 +57,8 @@
 <label class="field-label">Карта партнёра<select name="card"></select></label>
             <label class="field-label request-url">Ссылка на позицию<input required name="productUrl" type="url" placeholder="https://сайт-поставщика.ru/товар" /></label>
             <label class="field-label request-notes">Описание и требования <span class="optional">необязательно</span><textarea name="notes" rows="2" placeholder="Артикул, характеристики, условия поставки"></textarea></label>
-<label class="field-label request-recipients">Почта поставщиков · через запятую<textarea name="recipients" required></textarea></label>
-<div class="vbox wide" id="matches"></div>
+<label class="field-label request-recipients">Дополнительные адреса · необязательно<textarea name="recipients" placeholder="Если нужно, добавьте адреса через запятую"></textarea></label>
+<div class="wide"><strong>Поставщики по категории</strong><div class="vbox" id="matches"></div></div>
           </div>
           <div class="request-attachments"><label class="checkline"><input type="checkbox" name="share"> Указать личный телефон и почту <small id="preview"></small></label><label class="file-pick">＋ Добавить файл к запросу<input type="file" name="requestFile" /></label></div>
           <div class="request-submit-row"><p class="request-integration-note"><span id="modeNote">Демо · черновик сохраняется только в браузере. Письма не отправляются.</span></p><button type="submit" class="primary-button">Подготовить запрос КП <span>→</span></button></div>
@@ -90,20 +90,16 @@
       <section class="page-heading"><div><div class="eyebrow">ПОИСК ВЫГОДНОГО ПРЕДЛОЖЕНИЯ</div><h1>Анализ средней цены</h1><p>Сравните цену исходного предложения с ценами других поставщиков.</p></div></section>
       <section class="analysis-layout">
         <div class="panel analysis-form-panel">
-          <div class="panel-header"><div><h2>Позиция для анализа</h2><p>Укажите товар и предложение, с которым нужно сравнить рынок</p></div><span class="step-mark">01</span></div>
+          <div class="panel-header"><div><h2>Позиция для анализа</h2><p>Вставьте одну ссылку на карточку товара</p></div><span class="step-mark">01</span></div>
           <form id="analysisForm" class="analysis-form">
-            <label class="field-label">Наименование позиции<input required name="product" placeholder="Например, датчик положения KUKA KR C4" /></label>
-            <label class="field-label">Ссылка на исходное предложение<input required name="sourceUrl" type="url" placeholder="https://сайт-поставщика.ru/товар" /></label>
-            <div class="field-row analysis-fields"><label class="field-label">Цена на исходном сайте<input required name="sourcePrice" type="number" min="0.01" step="0.01" placeholder="Например, 48 500" /></label><label class="field-label">Валюта<select name="currency"><option value="RUB">₽ Российский рубль</option><option value="CNY">¥ Китайский юань</option><option value="EUR">€ Евро</option><option value="USD">$ Доллар США</option></select></label></div>
-            <div class="field-row analysis-fields analysis-source-meta"><label class="field-label">НДС<select name="sourceVatStatus"><option value="unknown">Неизвестно</option><option value="included">Включён</option><option value="excluded">Не включён</option></select></label><label class="field-label">Доставка, сумма<input name="sourceDelivery" type="number" min="0" step="0.01" placeholder="0" /></label><label class="field-label">Единица<input required name="sourceUnit" value="шт" maxlength="80" /></label></div>
-            <div class="analysis-note"><span>i</span><p>Средняя цена считается с учётом указанной доставки. Для сопоставления у всех предложений должны совпадать валюта, единица измерения и статус НДС. Сверьте артикул и характеристики вручную.</p></div>
-            <div class="offers-heading"><div><strong>Предложения для сравнения</strong><small id="coverage" aria-live="polite"></small></div><button type="button" class="secondary-button add-offer-button" id="addAnalysisOffer">＋ Добавить предложение</button></div>
-            <div id="analysisOffers" class="analysis-offers"></div>
-            <button type="submit" class="primary-button analyze-button">Рассчитать сравнение <span>→</span></button>
+            <label class="field-label">Ссылка на товар<input required name="sourceUrl" type="url" pattern="https://.+" maxlength="2000" placeholder="https://магазин.ru/товар"></label>
+            <div class="analysis-note"><span>i</span><p>Вектор определит товар по карточке и сравнит его с предложениями на 5–20 других сайтах. Исходная цена в среднее не входит.</p></div>
+            <button type="submit" class="primary-button analyze-button">Сравнить с рынком <span>→</span></button>
+            <small id="marketMode"></small>
           </form>
         </div>
         <aside class="analysis-aside">
-          <div class="panel result-panel" id="analysisResult"><div class="result-empty"><div class="result-empty-icon">↘</div><strong>Результат появится здесь</strong><p>Введите цены вручную для 5–20 разных сайтов, включая исходный. Автоматическая проверка сайтов пока недоступна.</p></div></div>
+          <div class="panel result-panel" id="analysisResult" aria-live="polite"><div class="result-empty"><div class="result-empty-icon">↘</div><strong>Результат появится здесь</strong><p>Покажем минимум, среднюю и максимальную цену, а также ссылки на предложения.</p></div></div>
 
         </aside>
       </section>
@@ -115,8 +111,8 @@
   <dialog id="profileDialog"><form method="dialog" id="profileForm"><div class="dialog-top"><div><span class="eyebrow">ПРОФИЛЬ ЗАКУПЩИКА</span><h2>Контакты для ответа</h2></div><button type="button" class="close-button" id="closeProfileDialog" aria-label="Закрыть">×</button></div><p class="dialog-intro">Эти данные будут подставляться в новые запросы КП.</p><label class="field-label">ФИО закупщика<input name="fullName" required placeholder="Имя и фамилия" /></label><div class="field-row"><label class="field-label">Телефон<input name="phone" type="tel" placeholder="+7 ..." /></label></div><label class="field-label">Почта для ответа<input name="email" required type="email" placeholder="procurement@example.ru" /></label><div class="dialog-actions"><button type="button" class="secondary-button" id="logoutButton" hidden>Выйти</button><button type="button" class="secondary-button" id="cancelProfileDialog">Отмена</button><button type="submit" class="primary-button">Сохранить профиль</button></div></form></dialog>
   <dialog id="requestDetailsDialog"><div class="dialog-top"><div><span class="eyebrow">СВОДКА ЗАПРОСА</span><h2 id="requestDetailsTitle">Запрос КП</h2></div><button type="button" class="close-button" id="closeRequestDetails" aria-label="Закрыть">×</button></div><div id="requestDetailsBody" class="request-details-body"></div></dialog>
   <script src="api.js"></script>
-  <script src="app.js?v=20261216r2"></script>
-  <script src="analysis.js?v=20261216r2"></script>
-  <script src="actualization.js?v=20261216r2"></script>
+  <script src="app.js?v=market3"></script>
+  <script src="analysis.js?v=market3"></script>
+  <script src="actualization.js?v=market3"></script>
 </body>
 </html>
