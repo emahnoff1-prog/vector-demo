@@ -1,3 +1,4 @@
+
 <!doctype html>
 <html lang="ru">
 <head>
@@ -5,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f5f7f8" />
   <title>Вектор — анализатор закупок</title>
-  <link rel="stylesheet" href="styles.css" />
+  <link rel="stylesheet" href="styles.css?v=20261216r2" />
   <link rel="stylesheet" href="analysis.css" />
   <link rel="stylesheet" href="vector-theme.css" />
   <link rel="stylesheet" href="actualization.css" />
@@ -25,63 +26,67 @@
         <a class="nav-item" href="#price-analysis" data-view="price-analysis"><span class="nav-icon">⌕</span> Анализ средней цены</a>
         <a class="nav-item" href="#catalog" data-view="catalog"><span class="nav-icon">▤</span> Каталог</a>
         <a class="nav-item" href="#suppliers" data-view="suppliers"><span class="nav-icon">♧</span> Поставщики</a>
-        <a class="nav-item" href="#history" data-view="history"><span class="nav-icon">◷</span> История цен</a>
+        <a class="nav-item" href="#history" data-view="history"><span class="nav-icon">◷</span> История цен</a><a hidden id="settingsLink" class="nav-item" href="#settings" data-view="settings"><span class="nav-icon">⚙</span> Настройки</a>
       </nav>
       <div class="sidebar-bottom">
-        <div class="team-card"><div class="team-top"><span class="team-dot"></span> Рабочее пространство</div><div class="team-members"><span>АП</span><span>МК</span><span>ИВ</span><span>•••</span></div><small>Единая роль для всех — Закупщик</small></div>
+
         <button class="theme-toggle" id="themeToggle" type="button" aria-pressed="false"><span aria-hidden="true">◐</span> Тёмная тема</button>
         <button class="profile-button" id="profileButton" type="button"><span class="avatar" id="profileAvatar">АП</span><span><strong id="profileNameLabel">Александр Петров</strong><small>Закупщик · профиль</small></span><span class="more">···</span></button>
       </div>
     </aside>
 
     <main class="main-content" id="overview" data-page="overview">
-      <header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Обзор</b></div><div class="top-actions"><span class="sync-status"><i></i> Запросы и ответы контрагентов</span><button class="icon-button" aria-label="Уведомления">♧<span class="notification-dot"></span></button><button class="help-button">? <span>Помощь</span></button></div></header>
+      <header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Обзор</b></div></header>
       <section class="page-heading"><div><div class="eyebrow">РАБОЧЕЕ МЕСТО ЗАКУПЩИКА</div><h1>Обзор закупок <span class="wave">✳</span></h1><p>Создавайте запросы КП и собирайте ответы контрагентов в одной сводке.</p></div><button class="primary-button" id="newRequest"><span>＋</span> Новый запрос КП</button></section>
 
-      <section class="metrics" aria-label="Сводные показатели">
-        <article class="metric-card"><div class="metric-label">Активные заявки <span class="metric-icon blue">☷</span></div><div class="metric-value">4</div><div class="metric-foot"><span class="trend">↗ 2</span> за эту неделю</div></article>
-        <article class="metric-card"><div class="metric-label">Получено предложений <span class="metric-icon lilac">⌑</span></div><div class="metric-value">18</div><div class="metric-foot"><span class="trend">↗ 6</span> за эту неделю</div></article>
-        <article class="metric-card"><div class="metric-label">Средняя экономия <span class="metric-icon mint">↘</span></div><div class="metric-value">12,8<span class="percent">%</span></div><div class="metric-foot">от первоначальных цен</div></article>
-        <article class="metric-card"><div class="metric-label">Поставщики в базе <span class="metric-icon amber">♧</span></div><div class="metric-value">32</div><div class="metric-foot"><span class="trend">↗ 3</span> новых за месяц</div></article>
-      </section>
+
+
+
+
+
+
 
       <section class="panel request-composer" id="requestComposer">
         <div class="panel-header"><div><h2>Новый запрос коммерческого предложения</h2><p>Заполните позицию, контакты для ответа добавятся из профиля</p></div><span class="step-mark">КП</span></div>
         <form id="requestForm" class="request-form">
           <div class="request-form-grid">
-            <label class="field-label">Наименование позиции<input required name="title" placeholder="Например, двигатель сервопривода KUKA" /></label>
+            <label class="field-label">Наименование позиции<input required name="title" list="suggestions" autocomplete="off" placeholder="Например, двигатель сервопривода KUKA" /></label><datalist id="suggestions"></datalist>
             <label class="field-label">Количество<input required name="quantity" type="number" min="1" step="1" placeholder="Количество" /></label>
-            <label class="field-label">Категория<select required name="category"></select></label>
+            <label class="field-label">Категория<select required name="category"></select></label><label class="field-label">Группа<select name="module" required></select></label>
+<label class="field-label">Заказчик · внутри организации<input name="customer" required maxlength="250"></label>
+<label class="field-label">Карта партнёра<select name="card"></select></label>
             <label class="field-label request-url">Ссылка на позицию<input required name="productUrl" type="url" placeholder="https://сайт-поставщика.ru/товар" /></label>
             <label class="field-label request-notes">Описание и требования <span class="optional">необязательно</span><textarea name="notes" rows="2" placeholder="Артикул, характеристики, условия поставки"></textarea></label>
-            <label class="field-label request-recipients">Контакты для ответа <small>Заполнены из профиля; список можно изменить для этого запроса</small><textarea required name="recipients" rows="2" placeholder="email@company.ru, ещё один адрес"></textarea></label>
+<label class="field-label request-recipients">Почта поставщиков · через запятую<textarea name="recipients" required></textarea></label>
+<div class="vbox wide" id="matches"></div>
           </div>
-          <div class="request-attachments"><label class="checkline"><input type="checkbox" name="attachRequisites" /> Приложить реквизиты из профиля</label><label class="file-pick">＋ Добавить файл к запросу<input type="file" name="requestFile" /></label><span id="profileFileHint" class="file-hint">Файл реквизитов пока не добавлен в профиль</span></div>
-          <div class="request-submit-row"><p class="request-integration-note">В прототипе запрос сохраняется как черновик. Автоматическая рассылка, поиск контрагентов по сайтам и сбор ответов включаются после подключения почтового сервиса и серверной части.</p><button type="submit" class="primary-button">Подготовить запрос КП <span>→</span></button></div>
+          <div class="request-attachments"><label class="checkline"><input type="checkbox" name="share"> Указать личный телефон и почту <small id="preview"></small></label><label class="file-pick">＋ Добавить файл к запросу<input type="file" name="requestFile" /></label></div>
+          <div class="request-submit-row"><p class="request-integration-note"><span id="modeNote">Демо · черновик сохраняется только в браузере. Письма не отправляются.</span></p><button type="submit" class="primary-button">Подготовить запрос КП <span>→</span></button></div>
         </form>
       </section>
 
       <section class="content-grid">
         <div class="panel requests-panel" id="requests">
           <div class="panel-header"><div><h2>Запросы КП</h2><p>История запросов и сводка ответов контрагентов</p></div><div class="requests-header-actions"><button class="refresh-button" id="refreshRequests" type="button" title="Обновить список запросов"><span aria-hidden="true">↻</span> Обновить</button></div></div>
-          <div class="request-toolbar"><label class="search-box"><span>⌕</span><input id="searchInput" placeholder="Найти запрос или позицию" /></label><button class="filter-button" id="filterButton">☷ <span>Фильтры</span></button><button class="sort-button">По обновлению⌄</button></div>
+          <div class="request-toolbar"><label class="search-box"><span>⌕</span><input id="searchInput" placeholder="Найти запрос или позицию" /></label></div><div class="vbox" id="filters"></div>
           <div class="table-wrap"><table><thead><tr><th>ПОЗИЦИЯ</th><th>КОЛИЧЕСТВО</th><th>КОНТРАГЕНТЫ</th><th>ОТВЕТЫ</th><th>СТАТУС</th><th></th></tr></thead><tbody id="requestRows"></tbody></table></div>
           <div class="table-footer"><span id="rowCount">Все запросы</span><span class="unlimited-note">Количество запросов не ограничено</span></div>
         </div>
-        <aside class="right-column">
-          <div class="panel quick-panel"><div class="panel-header compact"><div><h2>Быстрые действия</h2><p>Работа с запросами и профилем</p></div><span class="dots">···</span></div><button class="quick-action" id="quickNew"><span class="action-icon plus">＋</span><span><strong>Создать запрос КП</strong><small>Указать позицию и количество</small></span><b>→</b></button><button class="quick-action" id="editProfileAction"><span class="action-icon offer">♧</span><span><strong>Профиль закупщика</strong><small>Контакты и реквизиты</small></span><b>→</b></button><button class="quick-action" id="addSupplier"><span class="action-icon supplier">⌕</span><span><strong>Поставщики</strong><small>Каталог найденных контрагентов</small></span><b>→</b></button></div>
-          <div class="panel activity-panel"><div class="panel-header compact"><div><h2>Недавняя активность</h2><p>Последние события в системе</p></div><a href="#history" class="text-link">Вся история</a></div><div class="activity-list"><div class="activity-item"><span class="activity-badge green">✓</span><div><p><strong>ТехноСнаб</strong> прислал предложение</p><small>Датчик KUKA KR C4 · 12 мин назад</small></div></div><div class="activity-item"><span class="activity-badge violet">＋</span><div><p><strong>Мария К.</strong> создала заявку</p><small>Канцелярия на ноябрь · 1 час назад</small></div></div><div class="activity-item"><span class="activity-badge orange">↘</span><div><p>Цена снизилась на <strong>8%</strong></p><small>Перчатки рабочие · вчера, 16:20</small></div></div></div></div>
-          <div class="tip-card"><span class="tip-spark">✳</span><div><strong>Как работает запрос</strong><p>В рабочей версии система подберёт контрагентов по открытым источникам, отправит запрос и соберёт ответы в карточке позиции.</p><a href="#requestComposer">Создать запрос КП <span>→</span></a></div></div>
-        </aside>
+
+
+
+
+
       </section>
       <footer class="footer"><span>Вектор <span class="footer-dot">·</span> Анализатор закупок</span><span>Все цены и предложения хранятся в рабочем пространстве</span></footer>
     </main>
-    <main class="main-content analysis-page" data-page="actualization" hidden><header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Актуализация</b></div></header><section class="page-heading"><div><div class="eyebrow">ОБНОВЛЕНИЕ ЦЕН ПО ИСТОЧНИКАМ</div><h1>Актуализация</h1><p>Соберите позиции и ссылки на предложения в одном отчёте.</p></div></section><section class="panel actualization-panel"><div class="panel-header"><div><h2>Позиции для проверки</h2><p>Для одной позиции укажите от 1 до 5 ссылок</p></div><button id="addRefreshItem" class="secondary-button">＋ Добавить позицию</button></div><div class="analysis-note"><span>i</span><p>Цена сохраняется в истории, графике и отчёте. Сейчас её вводит закупщик; автоматическое получение с сайтов подключается отдельно для разрешённых источников.</p></div><div id="refreshItems"></div><div class="export-actions"><button class="primary-button" id="recheckPrices">Обновить цены</button><button class="secondary-button" id="exportExcel">Скачать для Excel</button><button class="secondary-button" id="exportPdf">Печать / PDF</button></div></section><div id="refreshResult" class="panel actualization-result">Добавьте позиции и цены — результаты сравнения появятся здесь.</div></main>
+    <main class="main-content analysis-page" data-page="actualization" hidden><header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Актуализация</b></div></header><section class="page-heading"><div><div class="eyebrow">ОБНОВЛЕНИЕ ЦЕН ПО ИСТОЧНИКАМ</div><h1>Актуализация</h1><p>Задайте период ручной проверки и откройте позицию для просмотра графика.</p></div></section><section class="panel actualization-panel"><div class="panel-header"><div><h2>Позиции для проверки</h2><p>Для одной позиции укажите от 1 до 5 ссылок</p></div><button id="addRefreshItem" class="secondary-button">＋ Создать</button></div><div class="analysis-note"><span>i</span><p>Цена сохраняется в истории, графике и отчёте. Сейчас её вводит закупщик; автоматическое получение с сайтов подключается отдельно для разрешённых источников.</p></div><div id="refreshItems"></div><div class="export-actions"><button class="primary-button" id="recheckPrices">Сохранить цены</button><button class="secondary-button" id="exportExcel">Скачать для Excel</button><button class="secondary-button" id="exportPdf">Печать / PDF</button></div></section><div id="refreshResult" class="panel actualization-result">Добавьте позиции и цены — результаты сравнения появятся здесь.</div></main>
     <main class="main-content analysis-page" data-page="catalog" hidden><header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Каталог</b></div></header><section class="page-heading"><div><div class="eyebrow">СПРАВОЧНИК ПОЗИЦИЙ</div><h1>Каталог</h1><p>Создавайте и редактируйте категории и номенклатуру закупок.</p></div><div class="catalog-actions"><button class="secondary-button" id="addCategory">＋ Добавить категорию</button><button class="primary-button" id="addNomenclature">＋ Добавить позицию</button></div></section><div class="panel simple-section"><h2>Категории и номенклатура</h2><div class="category-grid" id="categoryGrid"></div><div class="catalog-list" id="nomenclatureList"></div></div></main>
-    <main class="main-content analysis-page" data-page="suppliers" hidden><header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Поставщики</b></div></header><section class="page-heading"><div><div class="eyebrow">БАЗА КОНТАКТОВ</div><h1>Поставщики</h1><p>Организации, от которых поступали предложения.</p></div><button class="primary-button" id="supplierAction">＋ Добавить поставщика</button></section><div class="panel simple-section"><table><thead><tr><th>ОРГАНИЗАЦИЯ</th><th>КАТЕГОРИЯ</th><th>ПРЕДЛОЖЕНИЯ</th><th>СТАТУС</th></tr></thead><tbody><tr><td>ТехноСнаб</td><td>Запчасти KUKA</td><td>8</td><td>Активен</td></tr><tr><td>ПромКомплект</td><td>Оборудование</td><td>5</td><td>Активен</td></tr><tr><td>ОфисПрофи</td><td>Канцелярия, мебель</td><td>11</td><td>Активен</td></tr></tbody></table></div></main>
-    <main class="main-content analysis-page" data-page="history" hidden><header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>История цен</b></div></header><section class="page-heading"><div><div class="eyebrow">ИЗМЕНЕНИЯ ПРЕДЛОЖЕНИЙ</div><h1>История цен</h1><p>Последние сохранённые изменения в демонстрационных данных.</p></div></section><div class="panel simple-section"><table><thead><tr><th>ПОЗИЦИЯ</th><th>ПОСТАВЩИК</th><th>ЦЕНА</th><th>ИЗМЕНЕНИЕ</th><th>ДАТА</th></tr></thead><tbody><tr><td>Датчик положения KUKA KR C4</td><td>ТехноСнаб</td><td>42 800 ₽</td><td>−4,2%</td><td>Сегодня</td></tr><tr><td>Комплект ножей для линии поддонов</td><td>ПромКомплект</td><td>126 500 ₽</td><td>−2,1%</td><td>Вчера</td></tr><tr><td>Канцелярия на ноябрь</td><td>ОфисПрофи</td><td>18 450 ₽</td><td>Без изменений</td><td>Вчера</td></tr></tbody></table></div></main>
+<main class="main-content analysis-page" data-page="suppliers" hidden><section class="page-heading"><h1>Поставщики</h1></section><section class="panel vpanel"><form class="vbox" id="supplierForm"><input name="name" required placeholder="Организация"><input name="email" type="email" required placeholder="Почта"><select name="category" required></select><button class="primary-button">Сохранить</button></form><div id="partners"></div></section></main>
+<main class="main-content analysis-page" data-page="history" hidden><section class="page-heading"><h1>История цен по КП</h1></section><section class="panel vpanel"><div id="quotesHistory"></div></section></main><main class="main-content analysis-page" data-page="settings" hidden><section class="page-heading"><h1>Настройки организации</h1></section><section class="panel vpanel"><form id="templateForm" class="vbox"><label class="field-label wide">Вступление письма · позиция и номер добавятся автоматически<textarea name="message" rows="5" required maxlength="4000"></textarea></label><button class="primary-button">Сохранить шаблон</button></form>
+<h2>Карты партнёра</h2><form id="cardForm" class="vbox"><input name="name" required maxlength="150" placeholder="Название карты"><input type="file" name="file" required><button class="primary-button">Добавить карту</button></form><div id="cards"></div></section></main>
     <main class="main-content analysis-page" id="price-analysis" data-page="price-analysis" hidden>
-      <header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Анализ средней цены</b></div><div class="top-actions"><span class="sync-status"><i></i> Режим сравнения предложений</span><button class="help-button">? <span>Помощь</span></button></div></header>
+      <header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Анализ средней цены</b></div></header>
       <section class="page-heading"><div><div class="eyebrow">ПОИСК ВЫГОДНОГО ПРЕДЛОЖЕНИЯ</div><h1>Анализ средней цены</h1><p>Сравните цену исходного предложения с ценами других поставщиков.</p></div></section>
       <section class="analysis-layout">
         <div class="panel analysis-form-panel">
@@ -99,7 +104,7 @@
         </div>
         <aside class="analysis-aside">
           <div class="panel result-panel" id="analysisResult"><div class="result-empty"><div class="result-empty-icon">↘</div><strong>Результат появится здесь</strong><p>Введите цены вручную для 5–20 разных сайтов, включая исходный. Автоматическая проверка сайтов пока недоступна.</p></div></div>
-          <div class="panel how-panel"><div class="panel-header compact"><div><h2>Как работает сравнение</h2><p>Учитываем одинаковые позиции и условия</p></div></div><div class="how-list"><div><span>1</span><p><strong>Проверьте товар</strong><small>Сверьте артикул и характеристики</small></p></div><div><span>2</span><p><strong>Добавьте предложения</strong><small>Цена и ссылка на страницу поставщика</small></p></div><div><span>3</span><p><strong>Сравните стоимость</strong><small>Увидите среднюю цену и лучший вариант</small></p></div></div></div>
+
         </aside>
       </section>
       <footer class="footer"><span>Вектор <span class="footer-dot">·</span> Анализатор закупок</span><span>Сравнивайте сопоставимые товары и проверяйте актуальность цены</span></footer>
@@ -107,11 +112,11 @@
   </div>
   <div class="toast" id="toast" role="status"></div>
   <dialog id="loginDialog"><form id="loginForm"><div class="login-brand"><span class="brand-mark">В<span>.</span></span><div><strong>Вектор</strong><small>Рабочее пространство закупщика</small></div></div><h2>Вход в систему</h2><p class="dialog-intro">Войдите под своей учётной записью, чтобы открыть профиль и ваши запросы.</p><label class="field-label">Рабочая почта<input name="email" type="email" required autocomplete="username" placeholder="name@company.ru" /></label><label class="field-label">Пароль<input name="password" type="password" required autocomplete="current-password" /></label><p class="login-error" id="loginError" role="alert"></p><button class="primary-button login-submit" type="submit">Войти</button></form></dialog>
-  <dialog id="profileDialog"><form method="dialog" id="profileForm"><div class="dialog-top"><div><span class="eyebrow">ПРОФИЛЬ ЗАКУПЩИКА</span><h2>Контакты и реквизиты</h2></div><button type="button" class="close-button" id="closeProfileDialog" aria-label="Закрыть">×</button></div><p class="dialog-intro">Эти данные будут подставляться в новые запросы КП.</p><label class="field-label">ФИО закупщика<input name="fullName" required placeholder="Имя и фамилия" /></label><div class="field-row"><label class="field-label">Организация<input name="company" placeholder="Название организации" /></label><label class="field-label">Телефон<input name="phone" type="tel" placeholder="+7 ..." /></label></div><label class="field-label">Почта для ответа<input name="email" type="email" placeholder="procurement@example.ru" /></label><div class="profile-contacts-head"><strong>Контакты для запросов КП</strong><button type="button" class="secondary-button" id="addProfileContact">＋ Добавить контакт</button></div><div id="profileContacts"></div><div class="profile-requisites"><label class="field-label">Реквизиты организации<input name="requisites" type="file" /></label><span id="profileRequisitesName" class="file-hint">Файл не выбран</span></div><div class="dialog-actions"><button type="button" class="secondary-button" id="logoutButton" hidden>Выйти</button><button type="button" class="secondary-button" id="cancelProfileDialog">Отмена</button><button type="submit" class="primary-button">Сохранить профиль</button></div></form></dialog>
+  <dialog id="profileDialog"><form method="dialog" id="profileForm"><div class="dialog-top"><div><span class="eyebrow">ПРОФИЛЬ ЗАКУПЩИКА</span><h2>Контакты для ответа</h2></div><button type="button" class="close-button" id="closeProfileDialog" aria-label="Закрыть">×</button></div><p class="dialog-intro">Эти данные будут подставляться в новые запросы КП.</p><label class="field-label">ФИО закупщика<input name="fullName" required placeholder="Имя и фамилия" /></label><div class="field-row"><label class="field-label">Телефон<input name="phone" type="tel" placeholder="+7 ..." /></label></div><label class="field-label">Почта для ответа<input name="email" required type="email" placeholder="procurement@example.ru" /></label><div class="dialog-actions"><button type="button" class="secondary-button" id="logoutButton" hidden>Выйти</button><button type="button" class="secondary-button" id="cancelProfileDialog">Отмена</button><button type="submit" class="primary-button">Сохранить профиль</button></div></form></dialog>
   <dialog id="requestDetailsDialog"><div class="dialog-top"><div><span class="eyebrow">СВОДКА ЗАПРОСА</span><h2 id="requestDetailsTitle">Запрос КП</h2></div><button type="button" class="close-button" id="closeRequestDetails" aria-label="Закрыть">×</button></div><div id="requestDetailsBody" class="request-details-body"></div></dialog>
   <script src="api.js"></script>
-  <script src="app.js"></script>
-  <script src="analysis.js?v=5-20"></script>
-  <script src="actualization.js"></script>
+  <script src="app.js?v=20261216r2"></script>
+  <script src="analysis.js?v=20261216r2"></script>
+  <script src="actualization.js?v=20261216r2"></script>
 </body>
 </html>

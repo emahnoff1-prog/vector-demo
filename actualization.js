@@ -1,3 +1,4 @@
+
 const refreshRoot=document.getElementById('refreshItems');
 const refreshStorageKey='vector-actualization-items';
 const actualizationApi=window.vectorApi.enabled;
@@ -5,24 +6,62 @@ let refreshItems=[];
 if(!actualizationApi){try{refreshItems=JSON.parse(localStorage.getItem(refreshStorageKey))||[];}catch{refreshItems=[];}}
 const escRefresh=value=>String(value??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const httpUrl=value=>{try{const url=new URL(value);return ['http:','https:'].includes(url.protocol)?url:null;}catch{return null;}};
-function persistRefresh(){if(!actualizationApi)localStorage.setItem(refreshStorageKey,JSON.stringify(refreshItems));renderRefreshItems();}
+
+let monitored=refreshItems;
+refreshItems=[];
+const monitorList=document.createElement('div');
+monitorList.id='monitorList';
+refreshRoot.before(monitorList);
+function persistRefresh(){
+  if(!actualizationApi)localStorage.setItem(refreshStorageKey,JSON.stringify(monitored));
+  showMonitor();
+}
+function saveActive(){
+  const item=refreshItems[0];
+  const index=monitored.findIndex(x=>x.id===item.id);
+  if(index<0)monitored.unshift(item);else monitored[index]=item;
+  refreshItems=[JSON.parse(JSON.stringify(item))];
+  persistRefresh();
+}
+function showMonitor(){
+  monitorList.innerHTML=monitored.map((item,i)=>{
+    const prices=item.sources.map(s=>Number(s.price)).filter(n=>n>0);
+    const date=item.history?.at(-1)?.observed_at||item.last;
+    const due=date?new Date(Date.parse(date)+86400000*(item.period||1)):null;
+    return `<div class="vline"><strong>${escRefresh(item.name||'Без названия')}</strong><span>Минимум · ${prices.length?formatRefreshMoney(Math.min(...prices)):'—'}</span><small>${due?'Проверить '+due.toLocaleDateString('ru-RU'):'Каждые '+(item.period||1)+' дн.'}</small><button class="secondary-button" data-open="${i}">Открыть</button></div>`
+  }).join('')||'<p>Отслеживаемых позиций пока нет.</p>';
+  document.querySelector('.export-actions').hidden=!refreshItems.length;
+  const item=refreshItems[0];
+  document.getElementById('refreshResult').hidden=!item?.history?.length;
+  for(const id of ['exportExcel','exportPdf'])document.getElementById(id).hidden=!item?.history?.length;
+  if(item)renderPriceResults([{item,quotes:item.sources.filter(s=>httpUrl(s.url)&&Number(s.price)>0).map(s=>({url:s.url,price:Number(s.price)})),history:item.history||[]}]);
+  renderRefreshItems();
+}
+monitorList.onclick=async e=>{
+  const item=monitored[e.target.dataset.open];if(!item)return;
+  try{
+    if(actualizationApi)item.history=await vectorApi.request('/prices/items/'+item.id+'/history');
+    refreshItems=[JSON.parse(JSON.stringify(item))];showMonitor();
+  }catch(err){toast(err.message)}
+};
+
 function renderRefreshItems(){
   const categoryOptions=(window.vectorCategories?.()||['Запчасти KUKA','Оборудование','Канцелярия','Мебель','Оргтехника','Инструменты','Другое']);
-  refreshRoot.innerHTML=refreshItems.map((item,index)=>{const categories=[...new Set([...categoryOptions,item.category].filter(Boolean))];return `<article class="refresh-item" data-refresh-id="${escRefresh(item.id)}"><div class="refresh-item-head"><span class="refresh-number">${String(index+1).padStart(2,'0')}</span><strong>Позиция ${index+1}</strong><button type="button" class="remove-refresh-item" data-remove-item="${escRefresh(item.id)}">Удалить</button></div><div class="refresh-item-fields"><label>Наименование позиции<input data-field="name" value="${escRefresh(item.name)}" placeholder="Например, подшипник KUKA KR C4" /></label><label>Категория<select data-field="category">${categories.map(category=>`<option ${item.category===category?'selected':''}>${escRefresh(category)}</option>`).join('')}</select></label></div><div class="refresh-links-head"><span>ССЫЛКИ И ЦЕНЫ · ОТ 1 ДО 5 ССЫЛОК</span><button type="button" data-add-source="${escRefresh(item.id)}" ${item.sources.length>=5?'disabled':''}>＋ Добавить ссылку <small>${item.sources.length}/5</small></button></div><div class="refresh-sources">${item.sources.map((source,i)=>`<div class="refresh-source"><span class="source-index">${i+1}</span><input data-source-url="${i}" type="url" value="${escRefresh(source.url)}" placeholder="https://сайт-поставщика.ru/товар" aria-label="Ссылка ${i+1}"/><input data-source-price="${i}" type="number" min="0" step="0.01" value="${escRefresh(source.price)}" placeholder="Цена, ₽" aria-label="Цена ${i+1}"/><button type="button" data-remove-source="${i}" aria-label="Удалить ссылку" ${item.sources.length<=1?'disabled':''}>×</button></div>`).join('')}</div></article>`;}).join('');
+  refreshRoot.innerHTML=refreshItems.map((item,index)=>{const categories=[...new Set([...categoryOptions,item.category].filter(Boolean))];return `<article class="refresh-item" data-refresh-id="${escRefresh(item.id)}"><div class="refresh-item-head"><span class="refresh-number">${String(index+1).padStart(2,'0')}</span><strong>Позиция ${index+1}</strong><button type="button" class="remove-refresh-item" data-remove-item="${escRefresh(item.id)}">Удалить</button></div><div class="refresh-item-fields"><label>Наименование позиции<input data-field="name" value="${escRefresh(item.name)}" placeholder="Например, подшипник KUKA KR C4" /></label><label>Категория<select data-field="category">${categories.map(category=>`<option ${item.category===category?'selected':''}>${escRefresh(category)}</option>`).join('')}</select></label></div><label>Период проверки, дней <input class="vperiod" data-field="period" type="number" min="1" max="365" value="${escRefresh(item.period||1)}"></label><div class="refresh-links-head"><span>ССЫЛКИ И ЦЕНЫ · ОТ 1 ДО 5 ССЫЛОК</span><button type="button" data-add-source="${escRefresh(item.id)}" ${item.sources.length>=5?'disabled':''}>＋ Добавить ссылку <small>${item.sources.length}/5</small></button></div><div class="refresh-sources">${item.sources.map((source,i)=>`<div class="refresh-source"><span class="source-index">${i+1}</span><input data-source-url="${i}" type="url" value="${escRefresh(source.url)}" placeholder="https://сайт-поставщика.ru/товар" aria-label="Ссылка ${i+1}"/><input data-source-price="${i}" type="number" min="0" step="0.01" value="${escRefresh(source.price)}" placeholder="Цена, ₽" aria-label="Цена ${i+1}"/><button type="button" data-remove-source="${i}" aria-label="Удалить ссылку" ${item.sources.length<=1?'disabled':''}>×</button></div>`).join('')}</div></article>`;}).join('');
   refreshRoot.querySelectorAll('.refresh-item').forEach(card=>{
     const item=refreshItems.find(x=>String(x.id)===card.dataset.refreshId);
-    card.querySelectorAll('[data-field]').forEach(input=>input.addEventListener('change',()=>{item[input.dataset.field]=input.value;if(!actualizationApi)localStorage.setItem(refreshStorageKey,JSON.stringify(refreshItems));}));
-    card.querySelectorAll('[data-source-url]').forEach(input=>input.addEventListener('change',()=>{item.sources[Number(input.dataset.sourceUrl)].url=input.value.trim();if(!actualizationApi)localStorage.setItem(refreshStorageKey,JSON.stringify(refreshItems));}));
-    card.querySelectorAll('[data-source-price]').forEach(input=>input.addEventListener('change',()=>{item.sources[Number(input.dataset.sourcePrice)].price=input.value;if(!actualizationApi)localStorage.setItem(refreshStorageKey,JSON.stringify(refreshItems));}));
+    card.querySelectorAll('[data-field]').forEach(input=>input.addEventListener('change',()=>{item[input.dataset.field]=input.value;}));
+    card.querySelectorAll('[data-source-url]').forEach(input=>input.addEventListener('change',()=>{item.sources[Number(input.dataset.sourceUrl)].url=input.value.trim();}));
+    card.querySelectorAll('[data-source-price]').forEach(input=>input.addEventListener('change',()=>{item.sources[Number(input.dataset.sourcePrice)].price=input.value;}));
   });
 }
-function addRefreshItem(){refreshItems.push({id:`local-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,name:'',category:'Запчасти KUKA',sources:[{url:'',price:''}],history:[]});persistRefresh();refreshRoot.lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'});}
+function addRefreshItem(){refreshItems=[];refreshItems.push({period:1,id:`local-${Date.now()}-${Math.random().toString(16).slice(2,7)}`,name:'',category:'Запчасти KUKA',sources:[{url:'',price:''}],history:[]});persistRefresh();refreshRoot.lastElementChild?.scrollIntoView({behavior:'smooth',block:'nearest'});}
 document.getElementById('addRefreshItem').addEventListener('click',addRefreshItem);
 refreshRoot.addEventListener('click',async event=>{
   const add=event.target.closest('[data-add-source]');const delSource=event.target.closest('[data-remove-source]');const delItem=event.target.closest('[data-remove-item]');
   if(add){const item=refreshItems.find(x=>String(x.id)===add.dataset.addSource);if(item&&item.sources.length<5){item.sources.push({url:'',price:''});persistRefresh();}return;}
   if(delSource){const item=refreshItems.find(x=>String(x.id)===delSource.closest('.refresh-item').dataset.refreshId);if(item&&item.sources.length>1)item.sources.splice(Number(delSource.dataset.removeSource),1);persistRefresh();return;}
-  if(delItem){const item=refreshItems.find(x=>String(x.id)===delItem.dataset.removeItem);if(actualizationApi&&Number.isInteger(Number(item?.id))){try{await vectorApi.request(`/prices/items/${item.id}`,{method:'DELETE'});}catch(error){toast(error.message||'Не удалось удалить позицию');return;}}refreshItems=refreshItems.filter(x=>String(x.id)!==delItem.dataset.removeItem);persistRefresh();}
+  if(delItem){if(!confirm('Удалить позицию вместе с историей?'))return;const item=refreshItems.find(x=>String(x.id)===delItem.dataset.removeItem);if(actualizationApi&&Number.isInteger(Number(item?.id))){try{await vectorApi.request(`/prices/items/${item.id}`,{method:'DELETE'});}catch(error){toast(error.message||'Не удалось удалить позицию');return;}}monitored=monitored.filter(x=>x.id!==item.id);refreshItems=refreshItems.filter(x=>String(x.id)!==delItem.dataset.removeItem);persistRefresh();}
 });
 
 function formatRefreshMoney(value,currency='RUB'){return new Intl.NumberFormat('ru-RU',{style:'currency',currency,maximumFractionDigits:2}).format(value);}
@@ -55,22 +94,25 @@ async function saveActualizationToServer(){
     const validSources=item.sources.filter(source=>httpUrl(source.url));
     if(!item.name.trim()||validSources.length<1||validSources.length>5)continue;
     if(validSources.length!==item.sources.length){toast(`Заполните корректные ссылки для «${item.name}»`);continue;}
-    const payload={name:item.name.trim(),category:item.category||'Другое',sources:item.sources.map(source=>({url:source.url.trim(),amount:Number(source.price)>0?Number(source.price):null,currency:'RUB'}))};
+    const payload={period:Number(item.period||1),name:item.name.trim(),category:item.category||'Другое',sources:item.sources.map(source=>({url:source.url.trim(),amount:Number(source.price)>0?Number(source.price):null,currency:'RUB'}))};
     const isId=Number.isInteger(Number(item.id));
     const saved=await vectorApi.request(isId?`/prices/items/${item.id}`:'/prices/items',{method:isId?'PUT':'POST',body:payload});
     item.id=saved.id;item.sources=saved.sources.map(source=>({id:source.id,url:source.url,price:source.amount??''}));
     const observations=saved.sources.filter(source=>Number(source.amount)>0).map(source=>({source_url:source.url,amount:Number(source.amount),currency:source.currency||'RUB'}));
     if(observations.length)await vectorApi.request(`/prices/items/${saved.id}/observe`,{method:'POST',body:observations});
-    const history=await vectorApi.request(`/prices/items/${saved.id}/history`);
+    const history=await vectorApi.request(`/prices/items/${saved.id}/history`);item.history=history;
     results.push({item,quotes:observations.map(entry=>({url:entry.source_url,price:entry.amount})),history});
   }
-  persistRefresh();renderPriceResults(results);
+  saveActive();
 }
 
 document.getElementById('recheckPrices').addEventListener('click',async()=>{
+  const active=refreshItems[0];
+  if(!active?.name.trim()||!Number.isInteger(Number(active.period??1))||Number(active.period??1)<1||Number(active.period??1)>365||active.sources.some(s=>!httpUrl(s.url)||!(Number(s.price)>0))||new Set(active.sources.map(s=>httpUrl(s.url).href)).size!==active.sources.length){toast('Укажите название, период 1–365 дней, разные ссылки и цены больше нуля');return}
+
   if(actualizationApi){try{await saveActualizationToServer();}catch(error){toast(error.message||'Не удалось сохранить цены');}return;}
   const results=refreshItems.map(item=>{const quotes=item.sources.filter(source=>httpUrl(source.url)&&Number(source.price)>0).map(source=>({...source,price:Number(source.price)}));const now=new Date().toISOString();item.history=item.history||[];quotes.forEach(q=>item.history.push({source_url:q.url,amount:q.price,observed_at:now}));return{item,quotes,history:item.history};}).filter(result=>result.quotes.length);
-  persistRefresh();renderPriceResults(results);
+  saveActive();
 });
 document.getElementById('exportExcel').addEventListener('click',()=>{
   const rows=[['Позиция','Категория','Ссылка','Цена, ₽','Проверено']];refreshItems.forEach(item=>item.sources.forEach(source=>rows.push([item.name,item.category,source.url,source.price,item.history?.slice(-1)[0]?.observed_at||''])));
@@ -78,6 +120,6 @@ document.getElementById('exportExcel').addEventListener('click',()=>{
   const blob=new Blob([`<html><meta charset="utf-8">${table}</html>`],{type:'application/vnd.ms-excel'});const link=document.createElement('a');link.href=URL.createObjectURL(blob);link.download='vektor-aktualizaciya.xls';link.click();URL.revokeObjectURL(link.href);
 });
 document.getElementById('exportPdf').addEventListener('click',()=>window.print());
-function loadActualizationFromServer(){vectorApi.request('/prices/items').then(items=>{refreshItems=items.map(item=>({id:item.id,name:item.name,category:item.category,sources:item.sources.map(source=>({id:source.id,url:source.url,price:source.amount??''})),history:[]}));renderRefreshItems();}).catch(error=>toast(error.message||'Не удалось загрузить актуализацию'));}
+function loadActualizationFromServer(){vectorApi.request('/prices/items').then(items=>{refreshItems=[];monitored=items.map(item=>({period:item.period,last:item.sources.map(s=>s.last_checked_at).filter(Boolean).sort().at(-1),id:item.id,name:item.name,category:item.category,sources:item.sources.map(source=>({id:source.id,url:source.url,price:source.amount??''})),history:[]}));showMonitor();}).catch(error=>toast(error.message||'Не удалось загрузить актуализацию'));}
 if(actualizationApi){window.addEventListener('vector-auth-ready',loadActualizationFromServer);}
-else renderRefreshItems();
+else showMonitor();
