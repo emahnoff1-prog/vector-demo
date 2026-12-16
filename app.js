@@ -63,7 +63,7 @@ function render(query='') {
   const fields=['author','status','category','module','customer'];
   filters.innerHTML=fields.map((key,i)=>`<select aria-label="${['Автор','Статус','Категория','Группа','Заказчик'][i]}"><option value="">${['Все авторы','Все статусы','Все категории','Все группы','Все заказчики'][i]}</option>${[...new Set(requests.map(r=>r[key]).filter(Boolean))].map(x=>`<option value="${escapeHtml(x)}" ${String(x)===selected[i]?'selected':''}>${escapeHtml(key==='module'?group(x):x)}</option>`).join('')}</select>`).join('');
   const filtered=requests.filter(r=>fields.every((key,i)=>!filters.children[i].value||String(r[key])===filters.children[i].value)&&norm([r.title,r.category,r.customer,r.author,r.id].join(' ')).includes(norm(query)));
-  rows.innerHTML=filtered.map(r=>`<tr><td><span class="request-name">${escapeHtml(r.title)}</span><span class="request-id">${summary(r)}</span></td><td>${Number(r.quantity)||1}</td><td><span class="offer-count"><strong>${r.recipients.length}</strong> адресов</span></td><td><span class="offer-count"><strong>${r.responses.length||Number(r.offers)||0}</strong> КП</span></td><td><span class="status ${r.state||'progress'}">${escapeHtml(r.status||'Черновик')}</span></td><td><button class="row-more" title="Открыть сводку запроса" data-id="${escapeHtml(r.id)}">···</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty-row">Нет подходящих запросов.</td></tr>';
+  rows.innerHTML=filtered.map(r=>`<tr><td><span class="request-name">${escapeHtml(r.title)}</span><span class="request-id">${summary(r)}</span></td><td>${Number(r.quantity)||1}</td><td><span class="offer-count"><strong>${r.recipients.length}</strong> адресов</span></td><td><span class="offer-count"><strong>${r.responses.length||Number(r.offers)||0}</strong> КП</span></td><td><span class="status ${r.state||'progress'}">${escapeHtml(r.status||'Черновик')}</span></td><td><button class="row-more" title="Открыть сводку запроса" data-id="${escapeHtml(r.id)}">›</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty-row">Нет подходящих запросов.</td></tr>';
   document.getElementById('rowCount').textContent=`Показано ${filtered.length} из ${requests.length}`;
 }
 function escapeHtml(value){return String(value).replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));}
@@ -75,15 +75,15 @@ const byId=id=>document.getElementById(id);
 const rf=byId('requestForm').elements;
 const norm=s=>String(s).toLowerCase().replace(/\s+/g,'');
 const modules=['','Модуль обработки пиломатериала','Сборка готовой продукции','Модуль Коммерции','Модуль обучения','Модуль Интеграции','УКС'];
-const group=n=>n?`Модуль ${n} · ${modules[n]}`:'';
+const group=n=>n?`Модуль ${n} — ${modules[n]}`:'';
 rf.module.innerHTML='<option value="">Выберите модуль</option>'+[1,2,4,5,3,6].map(n=>`<option value="${n}">${group(n)}</option>`).join('');
-const summary=r=>escapeHtml([r.id,r.author,r.customer&&'Для '+r.customer,r.category,group(r.module),r.card_name].filter(Boolean).join(' · '));
+const summary=r=>escapeHtml([r.id,r.author,r.customer&&'Для '+r.customer,r.category,group(r.module),r.card_name].filter(Boolean).join(', '));
 let office={cards:[],message:'Добрый день! Просим направить коммерческое предложение.',suppliers:[]};
-if(!apiMode)office=JSON.parse(localStorage.getItem('vectorOffice'))||{...office,cards:[{id:1,name:'Демо · Основная',filename:'Пример.pdf'},{id:2,name:'Демо · Филиал',filename:'Филиал.pdf'}]};
+if(!apiMode)office=JSON.parse(localStorage.getItem('vectorOffice'))||{...office,cards:[{id:1,name:'Основная',filename:'Пример.pdf'},{id:2,name:'Филиал',filename:'Филиал.pdf'}]};
 function fillRecipientBox(){
-  byId('preview').textContent=[profile.phone,profile.email].filter(Boolean).join(' · ')||'Заполните профиль';
+  byId('preview').textContent=[profile.phone,profile.email].filter(Boolean).join(', ')||'Заполните профиль';
   const prev=rf.card.value;
-  rf.card.innerHTML='<option value="">Без карты</option>'+office.cards.map(c=>`<option value="${c.id}">${escapeHtml(c.name+' · '+c.filename)}</option>`).join('');
+  rf.card.innerHTML='<option value="">Без карты</option>'+office.cards.map(c=>`<option value="${c.id}">${escapeHtml(c.name+' — '+c.filename)}</option>`).join('');
   if(office.cards.some(c=>String(c.id)===prev))rf.card.value=prev;
   suggest();
 }
@@ -103,7 +103,7 @@ function suggest(){
   const known=directory().filter(x=>x.category===rf.category.value);
   const box=byId('matches');
   const excluded=new Set([...box.querySelectorAll('input:not(:checked)')].map(el=>el.value));
-  box.innerHTML=known.map(x=>`<label class="checkline"><input type="checkbox" value="${escapeHtml(x.email)}" ${excluded.has(x.email)?'':'checked'}>${escapeHtml([x.name,x.email].filter(Boolean).join(' · '))}</label>`).join('')||'<small>В базе пока нет поставщиков этой категории. Можно сохранить черновик без адресов.</small>';
+  box.innerHTML=known.map(x=>`<label class="checkline"><input type="checkbox" value="${escapeHtml(x.email)}" ${excluded.has(x.email)?'':'checked'}>${escapeHtml([x.name,x.email].filter(Boolean).join(', '))}</label>`).join('')||'<small>В базе пока нет поставщиков этой категории. Можно сохранить черновик без адресов.</small>';
   if(rf.title.value.trim())box.innerHTML+=`<a target="_blank" rel="noopener noreferrer" href="https://www.google.com/search?q=${encodeURIComponent(rf.title.value+' поставщик контакты')}">Искать новых поставщиков ↗</a>`;
 }
 rf.title.oninput=suggest;
@@ -111,17 +111,17 @@ rf.title.onchange=()=>{rf.title.value=[...requests.map(r=>r.title),...nomenclatu
 rf.category.onchange=suggest;
 byId('filters').onchange=()=>render(byId('searchInput').value);
 function renderOffice(){
-  byId('counts').textContent=`Запросов КП · ${requests.length}     Получено ответов · ${requests.reduce((n,r)=>n+r.responses.length,0)}`;
+  byId('counts').textContent=`Запросов КП: ${requests.length}     Ответов: ${requests.reduce((n,r)=>n+r.responses.length,0)}`;
   byId('adminLink').hidden=currentUser?.role!=='admin';
   byId('settingsLink').hidden=currentUser?.role!=='admin';
-  document.querySelector('#profileButton small').textContent=currentUser?.role==='admin'?'Администратор · профиль':'Закупщик · профиль';
+  document.querySelector('#profileButton small').textContent=currentUser?.role==='admin'?'Администратор':'Закупщик';
   if(byId('settingsLink').hidden&&!document.querySelector('[data-page="settings"]').hidden)showPage('overview');
   byId('supplierForm').elements.category.innerHTML=categories.map(c=>`<option>${escapeHtml(c)}</option>`).join('');
   byId('cards').innerHTML=office.cards.map(c=>`<div class="vline"><strong>${escapeHtml(c.name)}</strong>${escapeHtml(c.filename)}<button class="secondary-button" data-archive="${c.id}">Убрать из списка</button></div>`).join('');
   const history=requests.flatMap(r=>r.responses.map(q=>({q,r}))).sort((a,b)=>Date.parse(b.q.receivedAt)-Date.parse(a.q.receivedAt));
-  function line({r,q}){return `<div class="vline"><strong>${escapeHtml(r.title)}</strong>${escapeHtml(q.company)} · ${q.price?money(q.price):'Цена не внесена'} · ${new Date(q.receivedAt).toLocaleDateString('ru-RU')}<button class="secondary-button" data-rfq="${escapeHtml(r.id)}">К заявке ${escapeHtml(r.id)}</button></div>`}
+  function line({r,q}){return `<div class="vline"><strong>${escapeHtml(r.title)}</strong>${escapeHtml(q.company)} — ${q.price?money(q.price):'Цена не внесена'} — ${new Date(q.receivedAt).toLocaleDateString('ru-RU')}<button class="secondary-button" data-rfq="${escapeHtml(r.id)}">К заявке ${escapeHtml(r.id)}</button></div>`}
   byId('quotesHistory').innerHTML=history.map(line).join('')||'Пока нет ответов с ценами.';
-  byId('partners').innerHTML=directory().map(x=>`<details><summary>${escapeHtml([x.name,x.email,x.category].filter(Boolean).join(' · '))}</summary>${history.filter(({q,r})=>q.email?.toLowerCase()===x.email.toLowerCase()&&r.category===x.category).map(line).join('')||'Нет ответов по этой категории'}</details>`).join('')||'Добавьте поставщика или создайте запрос.';
+  byId('partners').innerHTML=directory().map(x=>`<details><summary>${escapeHtml([x.name,x.email,x.category].filter(Boolean).join(', '))}</summary>${history.filter(({q,r})=>q.email?.toLowerCase()===x.email.toLowerCase()&&r.category===x.category).map(line).join('')||'Нет ответов по этой категории'}</details>`).join('')||'Добавьте поставщика или создайте запрос.';
   suggest();
 }
 document.addEventListener('click',e=>{if(e.target.dataset.rfq)openRequestDetails(requests.find(r=>r.id===e.target.dataset.rfq))});
@@ -159,7 +159,7 @@ function setProfileForm(){for(const key of ['fullName','phone','email'])profileF
 
 
 
-function updateProfileLabel(){const name=profile.fullName||'Профиль закупщика';document.getElementById('profileNameLabel').textContent=name;document.getElementById('profileAvatar').textContent=name.split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toLocaleUpperCase();document.querySelector('.page-heading h1').innerHTML=`Обзор закупок <span class="wave">✳</span>`;fillRecipientBox();}
+function updateProfileLabel(){const name=profile.fullName||'Профиль закупщика';document.getElementById('profileNameLabel').textContent=name;document.getElementById('profileAvatar').textContent=name.split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toLocaleUpperCase();document.querySelector('.page-heading h1').innerHTML=`Обзор закупок`;fillRecipientBox();}
 function openProfile(){setProfileForm();profileDialog.showModal();}
 byId('personal').onclick=openProfile;
 
@@ -184,14 +184,14 @@ document.getElementById('newRequest').addEventListener('click',scrollToComposer)
 document.getElementById('requestForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const data=new FormData(form);const title=String(data.get('title')||'').trim();const category=String(data.get('category')||'').trim();const recipients=[...new Set([...byId('matches').querySelectorAll('input:checked')].map(el=>el.value).concat(String(data.get('recipients')||'').split(/[\n,;]+/)).map(v=>v.trim().toLowerCase()).filter(Boolean))];
 if(!title){toast('Укажите позицию');return}
 if(recipients.length>50||recipients.some(v=>!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v))){toast('Проверьте адреса. За одну отправку доступно до 50 адресов.');return}
-const requestFile=form.elements.requestFile.files?.[0];const customer=data.get('customer').trim(),module=Number(data.get('module')),card=office.cards.find(c=>c.id===Number(data.get('card')));if(!customer||!/^https?:\/\//i.test(data.get('productUrl'))){toast('Укажите заказчика и ссылку http или https');return;}if(apiMode){if(recipients.length&&!window.confirm(`Отправить запрос «${title}» отдельными письмами ${recipients.length} получателям?\n${recipients.join(", ")}\nКарта: ${card?.name||"нет"}\nЛичные контакты: ${data.has("share")?"да":"нет"}`))return;try{const created=await vectorApi.request('/requests',{method:'POST',body:{title,customer,module,category,quantity:Number(data.get('quantity'))||1,product_url:String(data.get('productUrl')||'').trim(),notes:String(data.get('notes')||'').trim()}});if(requestFile){const upload=new FormData();upload.append('file',requestFile);await vectorApi.request(`/requests/${created.id}/attachments`,{method:'POST',body:upload});}const result=recipients.length?await vectorApi.request(`/requests/${created.id}/send`,{method:'POST',body:{recipients,card_id:card?.id||null,include_contacts:data.has('share')}}):null;await loadServerData();form.reset();byId('matches').replaceChildren();fillRecipientBox();byId('filters').replaceChildren();byId('searchInput').value='';render();toast(!result?'Черновик сохранён без отправки. Добавьте поставщика и откройте запрос.':result.failed?`Отправлено: ${result.sent}, с ошибкой: ${result.failed}. Статусы сохранены.`:`Запрос отправлен ${result.sent} получателям`);}catch(error){await loadServerData().catch(()=>{});toast(error.message||'Не удалось отправить запрос');}document.getElementById('requests').scrollIntoView({behavior:'smooth',block:'start'});return;}const id=`ЗК-${new Date().getFullYear()}-${Date.now()}`;requests.unshift({id,title,customer,module,author:profile.fullName,card_name:card?.name,contacts:data.has('share')?[profile.phone,profile.email].filter(Boolean).join(' · '):'',category,quantity:Number(data.get('quantity'))||1,productUrl:String(data.get('productUrl')||'').trim(),notes:String(data.get('notes')||'').trim(),recipients,attachedFiles:[requestFile?.name||'',card?.filename].filter(Boolean),responses:[],offers:0,price:0,status:'Черновик запроса КП',state:'progress',createdAt:new Date().toISOString()});localStorage.setItem(storageKey,JSON.stringify(requests));form.reset();byId('matches').replaceChildren();fillRecipientBox();byId('filters').replaceChildren();byId('searchInput').value='';render();render(document.getElementById('searchInput').value);toast('Черновик запроса сохранён. Рассылка появится после подключения почтового сервиса.');document.getElementById('requests').scrollIntoView({behavior:'smooth',block:'start'});});
+const requestFile=form.elements.requestFile.files?.[0];const customer=data.get('customer').trim(),module=Number(data.get('module')),card=office.cards.find(c=>c.id===Number(data.get('card')));if(!customer||!/^https?:\/\//i.test(data.get('productUrl'))){toast('Укажите заказчика и ссылку http или https');return;}if(apiMode){if(recipients.length&&!window.confirm(`Отправить запрос «${title}» отдельными письмами ${recipients.length} получателям?\n${recipients.join(", ")}\nКарта: ${card?.name||"нет"}\nЛичные контакты: ${data.has("share")?"да":"нет"}`))return;try{const created=await vectorApi.request('/requests',{method:'POST',body:{title,customer,module,category,quantity:Number(data.get('quantity'))||1,product_url:String(data.get('productUrl')||'').trim(),notes:String(data.get('notes')||'').trim()}});if(requestFile){const upload=new FormData();upload.append('file',requestFile);await vectorApi.request(`/requests/${created.id}/attachments`,{method:'POST',body:upload});}const result=recipients.length?await vectorApi.request(`/requests/${created.id}/send`,{method:'POST',body:{recipients,card_id:card?.id||null,include_contacts:data.has('share')}}):null;await loadServerData();form.reset();byId('matches').replaceChildren();fillRecipientBox();byId('filters').replaceChildren();byId('searchInput').value='';render();toast(!result?'Черновик сохранён без отправки. Добавьте поставщика и откройте запрос.':result.failed?`Отправлено: ${result.sent}, с ошибкой: ${result.failed}. Статусы сохранены.`:`Запрос отправлен ${result.sent} получателям`);}catch(error){await loadServerData().catch(()=>{});toast(error.message||'Не удалось отправить запрос');}document.getElementById('requests').scrollIntoView({behavior:'smooth',block:'start'});return;}const id=`ЗК-${new Date().getFullYear()}-${Date.now()}`;requests.unshift({id,title,customer,module,author:profile.fullName,card_name:card?.name,contacts:data.has('share')?[profile.phone,profile.email].filter(Boolean).join(', '):'',category,quantity:Number(data.get('quantity'))||1,productUrl:String(data.get('productUrl')||'').trim(),notes:String(data.get('notes')||'').trim(),recipients,attachedFiles:[requestFile?.name||'',card?.filename].filter(Boolean),responses:[],offers:0,price:0,status:'Черновик запроса КП',state:'progress',createdAt:new Date().toISOString()});localStorage.setItem(storageKey,JSON.stringify(requests));form.reset();byId('matches').replaceChildren();fillRecipientBox();byId('filters').replaceChildren();byId('searchInput').value='';render();render(document.getElementById('searchInput').value);toast('Черновик сохранён');document.getElementById('requests').scrollIntoView({behavior:'smooth',block:'start'});});
 document.getElementById('searchInput').addEventListener('input',e=>render(e.target.value));
 document.getElementById('refreshRequests').addEventListener('click',event=>{
   const button=event.currentTarget;button.classList.add('is-refreshing');button.disabled=true;
   if(apiMode){(async()=>{try{const sync=await vectorApi.request('/mail/sync',{method:'POST'});await loadServerData();toast(`Получено новых ответов: ${sync.imported}`);}catch(error){await loadServerData().catch(()=>{});toast(error.message||'Не удалось обновить ответы');}finally{button.classList.remove('is-refreshing');button.disabled=false;}})();return;}
   try{requests=JSON.parse(localStorage.getItem(storageKey))||requests;}catch{;}
   render(document.getElementById('searchInput').value);
-  window.setTimeout(()=>{button.classList.remove('is-refreshing');button.disabled=false;toast('Список обновлён. Новые КП появятся после подключения общей базы и почты.');},450);
+  window.setTimeout(()=>{button.classList.remove('is-refreshing');button.disabled=false;toast('Список обновлён');},450);
 });
 
 
@@ -201,7 +201,7 @@ function openRequestDetails(request){
   document.getElementById('requestDetailsTitle').textContent=request.title;
   const body=document.getElementById('requestDetailsBody');
   const replies=request.responses||[];
-  body.innerHTML=`<p>${summary(request)}</p><div class="request-summary-grid"><div><small>Количество</small><strong>${Number(request.quantity)||1}</strong></div><div><small>Контрагентов</small><strong>${(request.recipients||[]).length}</strong></div><div><small>Получено КП</small><strong>${replies.length||Number(request.offers)||0}</strong></div></div><p><b>Ссылка на позицию:</b> ${/^https?:\/\//i.test(request.productUrl)?`<a href="${escapeHtml(request.productUrl)}" target="_blank" rel="noopener">Открыть сайт</a>`:'не указана'}</p><p>${!apiMode?'Личные контакты в письме · '+escapeHtml(request.contacts||'не указаны'):''}</p><p><b>Получатели:</b> ${escapeHtml((request.recipients||[]).join(', ')||'не добавлены')}</p><p><b>Вложения запроса:</b> ${escapeHtml((request.attachedFiles||[]).join(', ')||'нет')}</p><div class="request-response-head"><h3>Сводка ответов контрагентов</h3><span><button type="button" class="secondary-button" id="addResponseDemo">${apiMode?'Обновить ответы':'＋ Внести полученное КП'}</button> ${apiMode&&request.user_id===currentUser.id?'<button type="button" class="secondary-button" id="addQuoteManual">Внести цену из КП</button>':''}</span></div>${replies.length?`<div class="table-wrap"><table><thead><tr><th>КОНТРАГЕНТ</th><th>КОНТАКТ</th><th>ЦЕНА</th><th>КОММЕНТАРИЙ И ФАЙЛЫ</th></tr></thead><tbody>${replies.map(reply=>`<tr><td>${escapeHtml(reply.company)}</td><td>${escapeHtml(reply.email||'—')}</td><td>${reply.price?money(Number(reply.price)):'—'}</td><td>${escapeHtml(reply.notes||'—')}${(reply.attachments||[]).map(file=>`<div><button type="button" class="text-link" data-quote-attachment="${file.id}" data-quote-id="${reply.id}" data-filename="${escapeHtml(file.original_name)}">Скачать: ${escapeHtml(file.original_name)}</button></div>`).join('')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty-responses">Ответов по запросу пока нет. Нажмите «Обновить ответы», чтобы проверить почту.</p>'}<div class="search-supplier-note">Ответы из почты привязываются по коду заявки в теме письма.</div>`;
+  body.innerHTML=`<p>${summary(request)}</p><div class="request-summary-grid"><div><small>Количество</small><strong>${Number(request.quantity)||1}</strong></div><div><small>Контрагентов</small><strong>${(request.recipients||[]).length}</strong></div><div><small>Получено КП</small><strong>${replies.length||Number(request.offers)||0}</strong></div></div><p><b>Ссылка на позицию:</b> ${/^https?:\/\//i.test(request.productUrl)?`<a href="${escapeHtml(request.productUrl)}" target="_blank" rel="noopener">Открыть сайт</a>`:'не указана'}</p><p>${!apiMode?'Личные контакты в письме — '+escapeHtml(request.contacts||'не указаны'):''}</p><p><b>Получатели:</b> ${escapeHtml((request.recipients||[]).join(', ')||'не добавлены')}</p><p><b>Вложения запроса:</b> ${escapeHtml((request.attachedFiles||[]).join(', ')||'нет')}</p><div class="request-response-head"><h3>Сводка ответов контрагентов</h3><span><button type="button" class="secondary-button" id="addResponseDemo">${apiMode?'Обновить ответы':'＋ Внести полученное КП'}</button> ${apiMode&&request.user_id===currentUser.id?'<button type="button" class="secondary-button" id="addQuoteManual">Внести цену из КП</button>':''}</span></div>${replies.length?`<div class="table-wrap"><table><thead><tr><th>КОНТРАГЕНТ</th><th>КОНТАКТ</th><th>ЦЕНА</th><th>КОММЕНТАРИЙ И ФАЙЛЫ</th></tr></thead><tbody>${replies.map(reply=>`<tr><td>${escapeHtml(reply.company)}</td><td>${escapeHtml(reply.email||'—')}</td><td>${reply.price?money(Number(reply.price)):'—'}</td><td>${escapeHtml(reply.notes||'—')}${(reply.attachments||[]).map(file=>`<div><button type="button" class="text-link" data-quote-attachment="${file.id}" data-quote-id="${reply.id}" data-filename="${escapeHtml(file.original_name)}">Скачать: ${escapeHtml(file.original_name)}</button></div>`).join('')}</td></tr>`).join('')}</tbody></table></div>`:'<p class="empty-responses">Ответов по запросу пока нет. Нажмите «Обновить ответы», чтобы проверить почту.</p>'}<div class="search-supplier-note">Ответы из почты привязываются по коду заявки в теме письма.</div>`;
   body.addEventListener('click',async event=>{const button=event.target.closest('[data-quote-attachment]');if(!button)return;try{await vectorApi.download(`/quotes/${button.dataset.quoteId}/attachments/${button.dataset.quoteAttachment}`,button.dataset.filename);}catch(error){toast(error.message||'Не удалось скачать файл');}});
   body.querySelector('#addResponseDemo').addEventListener('click',async()=>{
     if(apiMode){try{const result=await vectorApi.request('/mail/sync',{method:'POST'});await loadServerData();const fresh=requests.find(item=>item.id===request.id)||request;openRequestDetails(fresh);toast(`Добавлено ответов: ${result.imported}`);}catch(error){toast(error.message||'Не удалось проверить почту');}return;}
@@ -232,7 +232,7 @@ function openRequestDetails(request){
         if(apiMode){
           if(!confirm('Отправить запрос с сохранёнными файлами без карты и личных контактов?\\n'+recipients.join(', ')))return;
           const result=await vectorApi.request('/requests/'+request.id+'/send',{method:'POST',body:{recipients}});
-          await loadServerData(); toast('Отправлено: '+result.sent+' · Ошибок: '+result.failed);
+          await loadServerData(); toast('Отправлено: '+result.sent+' — Ошибок: '+result.failed);
         }else{
           request.recipients=recipients;localStorage.setItem(storageKey,JSON.stringify(requests));render();
         }
@@ -257,7 +257,7 @@ if(apiMode){requests=[];nomenclature=[];profile={};categories=[]}renderCategoryO
 setProfileForm();updateProfileLabel();
 render();
 if(apiMode){
-  byId('modeNote').textContent='Проверьте получателей перед отправкой. Если адресов нет, сохранится черновик.';
+  byId('modeNote').textContent='Без адресов запрос сохранится как черновик.';
   const loginDialog=document.getElementById('loginDialog');
   const loginForm=document.getElementById('loginForm');
   const loginError=document.getElementById('loginError');
@@ -280,11 +280,11 @@ if(apiMode){
 
   const dialog=byId('loginDialog'), form=byId('loginForm');
   form.querySelector('h2').textContent='Вход в демоверсию';
-  form.querySelector('p').textContent='Только этот браузер. Используйте вымышленные данные и отдельный тестовый пароль.';
+  form.querySelector('p').textContent='Данные хранятся в этом браузере. Используйте тестовый пароль.';
   const first=!localStorage.getItem('vectorAccounts');
   if(first){
     form.elements.password.autocomplete='new-password';
-    form.querySelector('h2').textContent='Создать демо-администратора';
+    form.querySelector('h2').textContent='Первый вход в демоверсию';
     form.elements.password.minLength=12;
     form.querySelector('button').textContent='Создать и войти';
     form.querySelector('p').textContent+=' Минимум 12 символов.';
@@ -321,7 +321,7 @@ async function people(){
   if(currentUser?.role!=='admin')return;
   try{
     const list=apiMode?await vectorApi.request('/users'):accounts();
-    byId('people').innerHTML=list.map(x=>`<div class="vline"><strong>${escapeHtml(x.name)}</strong>${escapeHtml(x.email)} · ${x.role==='admin'?'Администратор':'Закупщик'}</div>`).join('');
+    byId('people').innerHTML=list.map(x=>`<div class="vline"><strong>${escapeHtml(x.name)}</strong>${escapeHtml(x.email)} — ${x.role==='admin'?'Администратор':'Закупщик'}</div>`).join('');
   }catch(err){alert(err.message)}
 }
 byId('buyer').onsubmit=async e=>{

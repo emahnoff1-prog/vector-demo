@@ -20,7 +20,7 @@ const marketForm=byId('analysisForm'), output=byId('analysisResult');
 const initialMarket=output.innerHTML;
 byId('marketMode').textContent=apiMode
   ?'Поиск по названию и артикулу в открытом интернете. Цены в рублях без учёта доставки.'
-  :'GitHub Pages · демонстрация формы. Поиск по реальным сайтам доступен только на сервере организации.';
+  :'В демоверсии поиск недоступен.';
 const rub=n=>new Intl.NumberFormat('ru-RU',{style:'currency',currency:'RUB'}).format(n);
 function showMarket(data){
   const {source,offers,checked}=data;
@@ -31,8 +31,8 @@ function showMarket(data){
     `<div class="result-kicker">СРЕДНЯЯ ЦЕНА</div><div class="result-price">${rub(average)}</div>
      <p>${source.price==average?'Цена совпадает со средней':`Исходная цена ${source.price>average?'выше':'ниже'} средней на ${rub(Math.abs(source.price-average))}`}</p>
      <div class="result-compare"><div class="result-stat"><small>Минимум</small><strong>${rub(offers[0].price)}</strong></div><div class="result-stat"><small>Максимум</small><strong>${rub(offers.at(-1).price)}</strong></div></div>`;
-  output.innerHTML=`<div class="result-summary"><h3>${title}</h3><p>Исходная цена · ${rub(source.price)}</p>${summary}
-    <small>Прочитано карточек на других сайтах · ${checked} | Подходящих · ${offers.length}</small>${links}
+  output.innerHTML=`<div class="result-summary"><h3>${title}</h3><p>Исходная цена: ${rub(source.price)}</p>${summary}
+    <small>Проверено: ${checked}, совпадений: ${offers.length}</small>${links}
     <p class="result-disclaimer">Сверьте комплектацию, единицы измерения и НДС. Самое дешёвое предложение указано первым.</p></div>`;
 }
 marketForm.oninput=()=>output.innerHTML=initialMarket;
@@ -40,7 +40,7 @@ marketForm.onsubmit=async e=>{
   e.preventDefault();
   const url=marketForm.elements.sourceUrl.value.trim();
   if(!apiMode){
-    output.innerHTML='<div class="result-empty"><strong>Нужен сервер Вектора</strong><p>GitHub Pages не выполняет поиск по магазинам. Ссылка не отправлена. Для реального расчёта откройте серверную версию.</p></div>';
+    output.innerHTML='<div class="result-empty"><strong>Нужен сервер Вектора</strong><p>Для поиска откройте серверную версию.</p></div>';
     return;
   }
   const button=marketForm.querySelector('button');
