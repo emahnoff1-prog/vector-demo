@@ -37,7 +37,7 @@ if(!apiMode&&requests===initialRequests)requests.forEach((r,i)=>{
   r.responses=r.recipients.map((email,n)=>({email,company:'Демо-поставщик '+(n+1),price:r.price+n*120,receivedAt:'2026-11-10T09:00:00Z'}));
 });
 requests=requests.map((request,index)=>({...request,quantity:request.quantity||1,recipients:Array.isArray(request.recipients)?request.recipients:[],responses:Array.isArray(request.responses)?request.responses:[],id:request.id||`ЗК-2026-${String(index+21).padStart(3,'0')}`}));
-const profileKey='vector-procurement-profile';
+let profileKey='vector-procurement-profile';
 let profile;
 try{profile=JSON.parse(localStorage.getItem(profileKey))||{fullName:'Александр Петров',company:'',phone:'',email:'',contacts:[],requisitesName:''};}catch{profile={fullName:'Александр Петров',company:'',phone:'',email:'',contacts:[],requisitesName:''};}
 
@@ -111,6 +111,8 @@ rf.title.onchange=()=>{rf.title.value=[...requests.map(r=>r.title),...nomenclatu
 rf.category.onchange=suggest;
 byId('filters').onchange=()=>render(byId('searchInput').value);
 function renderOffice(){
+  byId('counts').textContent=`Запросов КП · ${requests.length}     Получено ответов · ${requests.reduce((n,r)=>n+r.responses.length,0)}`;
+  byId('adminLink').hidden=currentUser?.role!=='admin';
   byId('settingsLink').hidden=currentUser?.role!=='admin';
   document.querySelector('#profileButton small').textContent=currentUser?.role==='admin'?'Администратор · профиль':'Закупщик · профиль';
   if(byId('settingsLink').hidden&&!document.querySelector('[data-page="settings"]').hidden)showPage('overview');
@@ -159,7 +161,7 @@ function setProfileForm(){for(const key of ['fullName','phone','email'])profileF
 
 function updateProfileLabel(){const name=profile.fullName||'Профиль закупщика';document.getElementById('profileNameLabel').textContent=name;document.getElementById('profileAvatar').textContent=name.split(/\s+/).slice(0,2).map(part=>part[0]||'').join('').toLocaleUpperCase();document.querySelector('.page-heading h1').innerHTML=`Обзор закупок <span class="wave">✳</span>`;fillRecipientBox();}
 function openProfile(){setProfileForm();profileDialog.showModal();}
-document.getElementById('profileButton').addEventListener('click',openProfile);
+byId('personal').onclick=openProfile;
 
 document.getElementById('closeProfileDialog').addEventListener('click',()=>profileDialog.close());
 document.getElementById('cancelProfileDialog').addEventListener('click',()=>profileDialog.close());
@@ -176,7 +178,7 @@ profileForm.onsubmit=async e=>{
     Object.assign(profile,x);updateProfileLabel();profileDialog.close();
   }catch(err){alert(err.message)}
 };
-function scrollToComposer(){document.getElementById('requestComposer').scrollIntoView({behavior:'smooth',block:'start'});document.querySelector('#requestForm [name="title"]').focus({preventScroll:true});}
+function scrollToComposer(){byId('requestComposer').hidden=false;document.getElementById('requestComposer').scrollIntoView({behavior:'smooth',block:'start'});document.querySelector('#requestForm [name="title"]').focus({preventScroll:true});}
 document.getElementById('newRequest').addEventListener('click',scrollToComposer);
 
 document.getElementById('requestForm').addEventListener('submit',async event=>{event.preventDefault();const form=event.currentTarget;const data=new FormData(form);const title=String(data.get('title')||'').trim();const category=String(data.get('category')||'').trim();const recipients=[...new Set([...byId('matches').querySelectorAll('input:checked')].map(el=>el.value).concat(String(data.get('recipients')||'').split(/[\n,;]+/)).map(v=>v.trim().toLowerCase()).filter(Boolean))];
@@ -272,14 +274,92 @@ if(apiMode){
     finally{submit.disabled=false;}
   });
   logoutButton.onclick=()=>{vectorApi.logout();location.reload()};
-  if(vectorApi.hasToken){loadServerData().catch(error=>{loginError.textContent=error.message; if(!loginDialog.open)loginDialog.showModal();});}
+  if(vectorApi.hasToken){loginDialog.showModal();loadServerData().then(()=>loginDialog.close()).catch(error=>{loginError.textContent=error.message; if(!loginDialog.open)loginDialog.showModal();});}
   else loginDialog.showModal();
 }else{
-  const dialog=byId('loginDialog');
-  byId('loginForm').innerHTML=`<h2>Вектор · демо</h2><p>Данные хранятся в этом браузере. Используйте вымышленные данные. Для карт сохраняются только названия файлов.</p><label class="field-label">Роль<select name="role"><option value="purchaser">Закупщик</option><option value="admin">Администратор</option></select></label><button class="primary-button">Войти в демо</button>`;
+
+  const dialog=byId('loginDialog'), form=byId('loginForm');
+  form.querySelector('h2').textContent='Вход в демоверсию';
+  form.querySelector('p').textContent='Только этот браузер. Используйте вымышленные данные и отдельный тестовый пароль.';
+  const first=!localStorage.getItem('vectorAccounts');
+  if(first){
+    form.elements.password.autocomplete='new-password';
+    form.querySelector('h2').textContent='Создать демо-администратора';
+    form.elements.password.minLength=12;
+    form.querySelector('button').textContent='Создать и войти';
+    form.querySelector('p').textContent+=' Минимум 12 символов.';
+  }
   dialog.oncancel=e=>e.preventDefault();
-  byId('loginForm').onsubmit=e=>{e.preventDefault();currentUser={role:e.target.elements.role.value};loadOffice();dialog.close()};
+  form.onsubmit=async e=>{
+    e.preventDefault();
+    try{
+      const email=form.elements.email.value.trim().toLowerCase(),password=form.elements.password.value;
+      if(first&&!localStorage.getItem('vectorAccounts'))await addLocal({email,password,name:'Администратор'},'admin');
+      const u=accounts().find(x=>x.email===email);
+      if(!u||await digest(password,u.salt)!==u.hash)throw Error('Проверьте почту и пароль');
+      currentUser=u;profileKey='vectorProfile:'+email;
+      profile=JSON.parse(localStorage.getItem(profileKey))||{fullName:u.name,email,phone:''};
+      setProfileForm();updateProfileLabel();await loadOffice();dialog.close();form.reset();
+    }catch(err){byId('loginError').textContent=err.message}
+  };
   byId('logoutButton').hidden=false;
   byId('logoutButton').onclick=()=>location.reload();
   dialog.showModal();
 }
+function accounts(){return JSON.parse(localStorage.getItem('vectorAccounts')||'[]')}
+async function digest(password,salt){
+  const enc=new TextEncoder();
+  const key=await crypto.subtle.importKey('raw',enc.encode(password),'PBKDF2',false,['deriveBits']);
+  return btoa(String.fromCharCode(...new Uint8Array(await crypto.subtle.deriveBits({name:'PBKDF2',hash:'SHA-256',iterations:600000,salt:enc.encode(salt)},key,256))));
+}
+async function addLocal({name,email,password},role){
+  const salt=crypto.randomUUID(),hash=await digest(password,salt),list=accounts();
+  if(list.some(x=>x.email===email||role==='admin'))throw Error('Учётная запись уже существует');
+  localStorage.setItem('vectorAccounts',JSON.stringify([...list,{name,email,role,salt,hash}]));
+}
+async function people(){
+  if(currentUser?.role!=='admin')return;
+  try{
+    const list=apiMode?await vectorApi.request('/users'):accounts();
+    byId('people').innerHTML=list.map(x=>`<div class="vline"><strong>${escapeHtml(x.name)}</strong>${escapeHtml(x.email)} · ${x.role==='admin'?'Администратор':'Закупщик'}</div>`).join('');
+  }catch(err){alert(err.message)}
+}
+byId('buyer').onsubmit=async e=>{
+  e.preventDefault();const data=Object.fromEntries(new FormData(e.target));data.email=data.email.trim().toLowerCase();
+  try{
+    if(apiMode)await vectorApi.request('/users',{method:'POST',body:data});
+    else await addLocal(data,'purchaser');
+    e.target.reset();await people();toast('Закупщик добавлен');
+  }catch(err){alert(err.message)}
+};
+byId('passForm').onsubmit=async e=>{
+  e.preventDefault();const {current,password,repeat}=Object.fromEntries(new FormData(e.target));
+  if(password!==repeat||current===password)return alert('Проверьте повтор и отличие нового пароля от текущего');
+  try{
+    if(apiMode)await vectorApi.request('/password',{method:'PUT',body:{current,password}});
+    else{
+      const list=accounts(),u=list.find(x=>x.email===currentUser.email);
+      if(await digest(current,u.salt)!==u.hash)throw Error('Неверный текущий пароль');
+      u.salt=crypto.randomUUID();u.hash=await digest(password,u.salt);
+      localStorage.setItem('vectorAccounts',JSON.stringify(list));
+    }
+    byId('logoutButton').click();
+  }catch(err){alert(err.message)}
+};
+byId('today').innerHTML=new Date().toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'}).replace(/(\d+)/,'<b>$1</b>').replace(',','');
+byId('compose').onclick=scrollToComposer;
+byId('hideCompose').onclick=()=>byId('requestComposer').hidden=true;
+byId('compare').onclick=()=>showPage('price-analysis');
+byId('jump').onclick=()=>byId('requests').scrollIntoView({behavior:'smooth'});
+byId('profileButton').title='Личный кабинет';
+byId('profileButton').onclick=()=>{
+  byId('who').textContent=profile.fullName;
+  byId('roleLabel').textContent=currentUser.role==='admin'?'Администратор':'Закупщик';
+  byId('account').hidden=!byId('account').hidden;
+};
+document.addEventListener('click',e=>{if(!e.target.closest('#profileButton'))byId('account').hidden=true});
+byId('adminLink').onclick=()=>byId('settingsLink').click();
+byId('settingsLink').addEventListener('click',people);
+byId('exitLink').onclick=()=>byId('logoutButton').click();
+byId('passLink').onclick=()=>{byId('passForm').reset();byId('passwordBox').showModal()};
+byId('cancelPass').onclick=()=>byId('passwordBox').close();

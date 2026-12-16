@@ -23,3 +23,52 @@
 .vpanel details{padding:15px 0;border-bottom:1px solid #879abc44}
 .vpanel summary{cursor:pointer}
 @media print{#monitorList,#addRefreshItem{display:none!important}}
+
+body{--paper:white;--ink:#1b1d22;--soft:#f1f1f4;--blue:#245ef5}
+body[data-theme=dark]{--paper:#202a3a;--ink:#eef3ff;--soft:#141c29;--blue:#86acff}
+html body{background:var(--soft)!important;color:var(--ink);font-family:Arial,sans-serif}
+body .app-shell{display:block!important;max-width:none;margin:0;padding:12px!important;background:transparent}
+body .main-content{margin:34px auto!important;width:100%!important;max-width:1250px;padding:0!important;min-width:0}
+.vhead,.vtools,.vlogo,.vhead .main-nav,.summaryBar,.shortcuts button{display:flex!important;align-items:center}
+.vhead{background:var(--paper);border-radius:20px;gap:22px;padding:0 20px;position:relative;z-index:15;min-height:76px;color:var(--ink)}
+.vlogo{gap:9px;color:inherit;font-weight:800;font-size:22px;text-decoration:none;padding-right:24px;border-right:1px solid #92929244}
+.vhead .main-nav{position:static!important;flex-direction:row!important;flex:1;overflow:auto;gap:18px;margin:0;padding:0;background:none;min-width:0;scrollbar-width:thin}
+.vhead .nav-item{padding:0!important;white-space:nowrap;flex:none;height:74px;border-radius:0!important;background:none!important;color:var(--ink)!important;font-size:15px;opacity:.76;box-shadow:none!important;border:0!important}
+.vhead .nav-item.active,.vhead .nav-item:hover{opacity:1;border-bottom:3px solid #2862ff!important}
+.vhead .nav-item:before,.vhead .nav-icon,.vhead .workspace-label,.vuser span:not(#profileAvatar),.main-content .topbar,#overview>.page-heading{display:none!important}
+.vtools{margin-left:auto;gap:12px}
+.vswitch,.vuser,#account button{background:var(--soft);color:var(--ink);border:0;border-radius:28px;padding:10px 15px;cursor:pointer;white-space:nowrap}
+.vuser{border:1px solid var(--blue);padding:4px}
+#profileAvatar{display:grid;place-items:center;background:transparent;color:var(--blue);width:38px;height:38px;font-weight:bold}
+#account{position:absolute;right:4px;top:97%;width:min(330px,96%);padding:24px 16px 16px;text-align:center;background:var(--paper);border-radius:20px;box-shadow:0 10px 32px #16234526}
+#account strong,#account small{display:block;margin:10px;font-size:19px;overflow-wrap:anywhere}
+#account small{font-size:15px;opacity:.7;margin-bottom:20px}
+#account button{width:100%;text-align:left;background:none;border-radius:13px;font-size:16px;padding:14px}
+#account button:hover,#account #exitLink{background:var(--soft)}
+#account #exitLink{text-align:center;margin-top:12px}
+.summaryBar{background:#157d40;color:white;border-radius:24px;padding:21px;gap:20px;font-size:17px}
+.summaryBar h2{color:white;font-size:24px;margin:6px 0}
+#counts{white-space:pre-wrap;color:#d4f4df}
+#today{display:grid;text-align:center;background:#ffffff0e;border:1px solid #ffffff44;border-radius:18px;padding:6px 12px;font-weight:bold;font-size:14px}
+#today b{font-size:30px}
+.summaryBar button{margin-left:auto;padding:9px 16px;border:1px solid #ffffff66;border-radius:24px;color:white;background:none;cursor:pointer}
+.shortcuts{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin:32px 0 42px}
+.shortcuts button{position:relative;flex-direction:column;justify-content:center;align-items:flex-start;background:linear-gradient(112deg,#204be3,#09afe8);color:white;min-height:138px;border:0;border-radius:21px;padding:22px 110px 22px 22px;text-align:left;gap:14px;font-size:17px;cursor:pointer}
+.shortcuts b{font-size:20px;text-transform:uppercase}
+.shortcuts svg{width:100px;position:absolute;bottom:15px;right:18px;filter:drop-shadow(0 6px 6px #11318b32);transform:rotate(-7deg)}
+.shortcuts button:hover{filter:brightness(1.07)}
+body .panel,body dialog{border-radius:21px!important;box-shadow:none!important;background:var(--paper);color:var(--ink)}
+body .primary-button{background:#245ef5!important;color:white!important;border-radius:14px!important}
+body .field-label input,body .field-label select,body .field-label textarea,#filters select,#buyer input{border-radius:14px!important;background:var(--soft)!important;color:var(--ink)!important;border:1px solid transparent!important;padding:14px}
+#hideCompose{margin:8px 20px}
+#passwordBox{width:min(460px,94vw);padding:22px;margin:auto}
+#passForm,#loginForm{display:grid;gap:16px}
+#loginDialog::backdrop{background:var(--soft,#eff1f6);opacity:1}
+#loginDialog{margin:auto;box-shadow:0 12px 48px #13234816!important}
+#people{margin-bottom:30px}
+.vpanel hr{border:0;border-bottom:1px solid #8883;margin:22px 0}
+@media(max-width:1100px){.vhead{flex-wrap:wrap;gap:0;padding:12px 14px 0}.vhead .main-nav{order:3;flex:0 0 100%;width:100%;height:54px}.vhead .nav-item{height:52px}}
+@media(max-width:720px){.shortcuts{grid-template-columns:1fr;margin:18px 0;gap:10px}.shortcuts button{min-height:106px;font-size:14px}.shortcuts b{font-size:16px}.shortcuts svg{width:76px}.summaryBar{gap:12px;flex-wrap:wrap;padding:16px;font-size:14px}.summaryBar h2{font-size:19px}.summaryBar>div:nth-child(2){flex:1}.vswitch{font-size:0}.vswitch span{font-size:18px}.vlogo{padding:0;border:none}.vhead .nav-item{display:flex}.vhead .nav-item[hidden]{display:none!important}body .main-content{margin:18px auto!important}}
+
+.vhead .nav-item[hidden],body #requestComposer[hidden]{display:none!important}
+.vhead .nav-item{font-size:15px!important;width:auto!important}
