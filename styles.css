@@ -103,3 +103,5 @@ body #loginDialog .dialog-intro:empty{display:none}
 body #loginDialog .dialog-intro{font-size:14px;line-height:1.5;color:var(--ink)}
 body #requests .row-more{font-size:22px}
 @media(max-width:520px){body #profileForm .dialog-actions button{flex:1;padding:0 8px}body .shortcuts b{font-size:17px}}
+body[data-theme="dark"] #filters select{color-scheme:dark}
+body[data-theme="dark"] #filters option{color:#e7edf7;background:#141c29}
