@@ -38,8 +38,9 @@ body .main-content{margin:34px auto!important;width:100%!important;max-width:125
 .vhead .nav-item:before,.vhead .nav-icon,.vhead .workspace-label,.vuser span:not(#profileAvatar),.main-content .topbar,#overview>.page-heading{display:none!important}
 .vtools{margin-left:auto;gap:12px}
 .vswitch,.vuser,#account button{background:var(--soft);color:var(--ink);border:0;border-radius:28px;padding:10px 15px;cursor:pointer;white-space:nowrap}
-.vuser{border:1px solid var(--blue);padding:4px}
-#profileAvatar{display:grid;place-items:center;background:transparent;color:var(--blue);width:38px;height:38px;font-weight:bold}
+.vuser{display:grid;place-items:center;box-sizing:border-box;width:46px;height:46px;padding:0;border:1px solid var(--blue);border-radius:50%;outline:none}
+.vuser:focus-visible{outline:2px solid var(--blue);outline-offset:-2px;border-color:transparent}
+#profileAvatar{display:grid;place-items:center;background:transparent;color:var(--blue);width:auto;height:auto;margin:0;border:0;box-shadow:none;font-size:13px;font-weight:700;line-height:1}
 #account{position:absolute;right:4px;top:97%;width:min(330px,96%);padding:24px 16px 16px;text-align:center;background:var(--paper);border-radius:20px;box-shadow:0 10px 32px #16234526}
 #account strong,#account small{display:block;margin:10px;font-size:19px;overflow-wrap:anywhere}
 #account small{font-size:15px;opacity:.7;margin-bottom:20px}
