@@ -6,7 +6,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1" />
   <meta name="theme-color" content="#f5f7f8" />
   <title>Вектор — анализатор закупок</title>
-  <link rel="stylesheet" href="styles.css?v=modules1" />
+  <link rel="stylesheet" href="styles.css?v=meeting18" />
   <link rel="stylesheet" href="analysis.css" />
   <link rel="stylesheet" href="vector-theme.css" />
   <link rel="stylesheet" href="actualization.css" />
@@ -20,8 +20,8 @@
       <div class="workspace-label">РАБОЧЕЕ ПРОСТРАНСТВО</div>
       <nav class="main-nav" aria-label="Основная навигация">
         <a class="nav-item active" href="#overview"><span class="nav-icon">▦</span> Обзор</a>
-        <a class="nav-item" href="#actualization" data-view="actualization"><span class="nav-icon">↻</span> Актуализация</a>
-        <a class="nav-item" href="#price-analysis" data-view="price-analysis"><span class="nav-icon">⌕</span> Анализ средней цены</a>
+
+
         <a class="nav-item" href="#catalog" data-view="catalog"><span class="nav-icon">▤</span> Каталог</a>
         <a class="nav-item" href="#suppliers" data-view="suppliers"><span class="nav-icon">♧</span> Поставщики</a>
         <a class="nav-item" href="#history" data-view="history"><span class="nav-icon">◷</span> История цен</a><a hidden id="settingsLink" class="nav-item" href="#settings" data-view="settings"><span class="nav-icon">⚙</span> Админ-панель</a>
@@ -46,25 +46,26 @@
 
       <div class="summaryBar"><div id="today"></div><div><h2>Сводка закупок</h2><span id="counts"></span></div><button id="jump">К запросам ↓</button></div>
 <div class="shortcuts"><button id="compose"><b>Новый запрос КП</b><span>Выбрать поставщиков →</span><svg viewBox="0 0 110 100"><path fill="#ebf6ff" d="M6 22h98v66H6z"/><path fill="#a3d8ff" d="M6 88l49-44 49 44z"/><path fill="#fff" d="M6 22l49 43 49-43Z"/><circle fill="#ff892b" cx="89" cy="24" r="18"/><path stroke="white" stroke-width="4" d="M79 24h20M89 14v20"/></svg></button>
-<button id="compare"><b>Анализ средней цены</b><span>Сравнить по ссылке →</span><svg viewBox="0 0 110 100"><path fill="#9bdfff" d="M8 62h22v30H8z"/><path fill="#deefff" d="M41 47h22v45H41z"/><path fill="#fff" d="M74 32h22v60H74z"/><path fill="none" stroke="#ff933c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M10 44l22-21 20 7L83 7M65 7h18v16"/></svg></button></div>
-<section hidden class="panel request-composer" id="requestComposer">
+<button id="compare"><b>Анализ средней цены</b><span>Сравнить по ссылке →</span><svg viewBox="0 0 110 100"><path fill="#9bdfff" d="M8 62h22v30H8z"/><path fill="#deefff" d="M41 47h22v45H41z"/><path fill="#fff" d="M74 32h22v60H74z"/><path fill="none" stroke="#ff933c" stroke-width="7" stroke-linecap="round" stroke-linejoin="round" d="M10 44l22-21 20 7L83 7M65 7h18v16"/></svg></button><button id="monitor"><b>Актуализация</b><span>Цены и отчёты →</span></button></div>
+<dialog class="panel request-composer" id="requestComposer">
         <div class="panel-header"><div><h2>Новый запрос коммерческого предложения</h2></div></div>
-        <button id="hideCompose" class="secondary-button">Свернуть</button><form id="requestForm" class="request-form">
+        <button id="hideCompose" class="secondary-button">Закрыть</button><form id="requestForm" class="request-form">
           <div class="request-form-grid">
             <label class="field-label">Наименование позиции<input required name="title" list="suggestions" autocomplete="off" placeholder="Например, двигатель сервопривода KUKA" /></label><datalist id="suggestions"></datalist>
             <label class="field-label">Количество<input required name="quantity" type="number" min="1" step="1" placeholder="Количество" /></label>
             <label class="field-label">Категория<select required name="category"></select></label><label class="field-label">Группа<select name="module" required></select></label>
-<label class="field-label">Внутренний заказчик<input name="customer" required maxlength="250"></label>
-<label class="field-label">Карта партнёра<select name="card"></select></label>
-            <label class="field-label request-url">Ссылка на позицию<input required name="productUrl" type="url" placeholder="https://сайт-поставщика.ru/товар" /></label>
-            <label class="field-label request-notes">Описание и требования <span class="optional">необязательно</span><textarea name="notes" rows="2" placeholder="Артикул, характеристики, условия поставки"></textarea></label>
-<label class="field-label request-recipients">Дополнительные адреса (необязательно)<textarea name="recipients" placeholder="Если нужно, добавьте адреса через запятую"></textarea></label>
-<div class="wide"><strong>Поставщики по категории</strong><div class="vbox" id="matches"></div></div>
+<label class="field-label">Внутренний заказчик<select name="customer" required></select></label>
+<label class="field-label">Карта партнёра <span class="optional">необязательно</span><select name="card"></select></label>
+            <label class="field-label request-url">Ссылка на позицию <span class="optional">необязательно</span><input name="productUrl" type="url" placeholder="https://сайт-поставщика.ru/товар" /></label>
+            <div class="wide" id="extraLines"></div><button type="button" class="secondary-button" id="appendLine">＋ Добавить позицию</button><label class="field-label request-notes">Описание и требования <span class="optional">необязательно</span><textarea name="notes" rows="2" placeholder="Артикул, характеристики, условия поставки"></textarea></label>
+<label class="field-label request-recipients">Дополнительные адреса <span class="optional">необязательно</span><textarea name="recipients" placeholder="Если нужно, добавьте адреса через запятую"></textarea></label>
+<div class="wide"><span id="selectedCount"></span> <button type="button" class="secondary-button" id="editList">Редактировать список поставщиков</button>
+<dialog id="supplierDialog"><h2>Поставщики</h2><label class="field-label">Поиск<input id="filterSuppliers" placeholder="Название или почта"></label><div class="vbox" id="matches"></div><button type="button" id="doneList" class="primary-button">Готово</button></dialog></div>
           </div>
-          <div class="request-attachments"><label class="checkline"><input type="checkbox" name="share"> Указать личный телефон и почту <small id="preview"></small></label><label class="file-pick">＋ Добавить файл к запросу<input type="file" name="requestFile" /></label></div>
+          <div class="request-attachments"><label class="checkline"><input type="checkbox" name="share"> Указать личный телефон и почту <small id="preview"></small></label><label class="file-pick">＋ Файл к запросу <span class="optional">необязательно</span><input type="file" name="requestFile" /></label></div>
           <div class="request-submit-row"><p class="request-integration-note"><span id="modeNote">Демоверсия сохраняет черновики без отправки писем.</span></p><button type="submit" class="primary-button">Подготовить запрос КП <span>→</span></button></div>
         </form>
-      </section>
+      </dialog>
 
       <section class="content-grid">
         <div class="panel requests-panel" id="requests">
@@ -81,7 +82,7 @@
       </section>
       
     </main>
-    <main class="main-content analysis-page" data-page="actualization" hidden><header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Актуализация</b></div></header><section class="page-heading"><div><h1>Актуализация</h1></div></section><section class="panel actualization-panel"><div class="panel-header"><div><h2>Позиции для проверки</h2><p>Для одной позиции укажите от 1 до 5 ссылок</p></div><button id="addRefreshItem" class="secondary-button">＋ Создать</button></div><div id="refreshItems"></div><div class="export-actions"><button class="primary-button" id="recheckPrices">Сохранить цены</button><button class="secondary-button" id="exportExcel">Скачать для Excel</button><button class="secondary-button" id="exportPdf">Печать / PDF</button></div></section><div id="refreshResult" class="panel actualization-result">Добавьте позиции и цены — результаты сравнения появятся здесь.</div></main>
+    <main class="main-content analysis-page" data-page="actualization" hidden><header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Актуализация</b></div></header><section class="page-heading"><div><h1>Актуализация</h1></div></section><section class="panel actualization-panel"><div class="panel-header"><div><h2>Позиции для проверки</h2><p>Укажите ссылки и цены для каждой позиции</p></div><button id="addRefreshItem" class="secondary-button">＋ Создать</button></div><div id="refreshItems"></div><div class="export-actions"><button class="primary-button" id="recheckPrices">Сохранить цены</button><button class="secondary-button" id="exportExcel">Скачать для Excel</button><button class="secondary-button" id="exportPdf">Печать / PDF</button></div></section><div id="refreshResult" class="panel actualization-result">Добавьте позиции и цены — результаты сравнения появятся здесь.</div></main>
     <main class="main-content analysis-page" data-page="catalog" hidden><header class="topbar"><div class="breadcrumb">Рабочее пространство <span>/</span> <b>Каталог</b></div></header><section class="page-heading"><div><h1>Каталог</h1></div><div class="catalog-actions"><button class="secondary-button" id="addCategory">＋ Добавить категорию</button><button class="primary-button" id="addNomenclature">＋ Добавить позицию</button></div></section><div class="panel simple-section"><h2>Категории и номенклатура</h2><div class="category-grid" id="categoryGrid"></div><div class="catalog-list" id="nomenclatureList"></div></div></main>
 <main class="main-content analysis-page" data-page="suppliers" hidden><section class="page-heading"><h1>Поставщики</h1></section><section class="panel vpanel"><form class="vbox" id="supplierForm"><input name="name" required placeholder="Организация"><input name="email" type="email" required placeholder="Почта"><select name="category" required></select><button class="primary-button">Сохранить</button></form><div id="partners"></div></section></main>
 <main class="main-content analysis-page" data-page="history" hidden><section class="page-heading"><h1>История цен по КП</h1></section><section class="panel vpanel"><div id="quotesHistory"></div></section></main><main class="main-content analysis-page" data-page="settings" hidden><section class="page-heading"><h1>Админ-панель</h1></section><section class="panel vpanel"><h2>Пользователи</h2><form id="buyer" class="vbox"><input name="name" required placeholder="Имя и фамилия" maxlength="200"><input name="email" required type="email" placeholder="Рабочая почта"><input name="password" type="password" required autocomplete="new-password" minlength="12" maxlength="128" placeholder="Пароль от 12 символов"><button class="primary-button">Добавить закупщика</button></form><div id="people"></div><hr><h2>Настройки организации</h2><form id="templateForm" class="vbox"><label class="field-label wide">Текст письма<textarea name="message" rows="5" required maxlength="4000"></textarea></label><button class="primary-button">Сохранить шаблон</button></form>
@@ -110,10 +111,10 @@
   <div class="toast" id="toast" role="status"></div>
   <dialog id="passwordBox"><form id="passForm" class="analysis-form"><h2>Смена пароля</h2><label class="field-label">Текущий пароль<input name="current" type="password" required autocomplete="current-password"></label><label class="field-label">Новый пароль (от 12 символов)<input name="password" type="password" minlength="12" maxlength="128" autocomplete="new-password" required></label><label class="field-label">Повторите пароль<input name="repeat" type="password" required autocomplete="new-password"></label><button class="primary-button">Сохранить и выйти</button><button class="secondary-button" type="button" id="cancelPass">Отмена</button></form></dialog><dialog id="loginDialog"><form id="loginForm"><div class="login-brand"><span class="brand-mark">В</span><div><strong>Вектор</strong><small>Закупки</small></div></div><h2>Вход в систему</h2><p class="dialog-intro"></p><label class="field-label">Рабочая почта<input name="email" type="email" required autocomplete="username" placeholder="name@company.ru" /></label><label class="field-label">Пароль<input name="password" type="password" required autocomplete="current-password" /></label><p class="login-error" id="loginError" role="alert"></p><button class="primary-button login-submit" type="submit">Войти</button></form></dialog>
   <dialog id="profileDialog"><form method="dialog" id="profileForm"><div class="dialog-top"><div><h2>Личный кабинет</h2></div><button type="button" class="close-button" id="closeProfileDialog" aria-label="Закрыть">×</button></div><label class="field-label">Имя и фамилия<input name="fullName" required placeholder="Имя и фамилия" /></label><div class="phone-line"><label class="field-label">Телефон<input name="phone" type="tel" placeholder="+7 (___) ___-__-__" /></label></div><label class="field-label">Почта для ответа<input name="email" required type="email" placeholder="procurement@example.ru" /></label><div class="dialog-actions"><button type="button" id="logoutButton" hidden>Выйти</button><button type="button" class="secondary-button" id="cancelProfileDialog">Отмена</button><button type="submit" class="primary-button">Сохранить</button></div></form></dialog>
-  <dialog id="requestDetailsDialog"><div class="dialog-top"><div><h2 id="requestDetailsTitle">Запрос КП</h2></div><button type="button" class="close-button" id="closeRequestDetails" aria-label="Закрыть">×</button></div><div id="requestDetailsBody" class="request-details-body"></div></dialog>
+  <dialog id="actionBox"></dialog><dialog id="requestDetailsDialog"><div class="dialog-top"><div><h2 id="requestDetailsTitle">Запрос КП</h2></div><button type="button" class="close-button" id="closeRequestDetails" aria-label="Закрыть">×</button></div><div id="requestDetailsBody" class="request-details-body"></div></dialog>
   <script src="api.js"></script>
-  <script src="app.js?v=modules1"></script>
+  <script src="app.js?v=meeting18"></script>
   <script src="analysis.js?v=clean2"></script>
-  <script src="actualization.js?v=clean2"></script>
+  <script src="actualization.js?v=meeting18"></script>
 </body>
 </html>

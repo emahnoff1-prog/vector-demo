@@ -105,3 +105,33 @@ body #requests .row-more{font-size:22px}
 @media(max-width:520px){body #profileForm .dialog-actions button{flex:1;padding:0 8px}body .shortcuts b{font-size:17px}}
 body[data-theme="dark"] #filters select{color-scheme:dark}
 body[data-theme="dark"] #filters option{color:#e7edf7;background:#141c29}
+
+#requestComposer,#supplierDialog,#actionBox{margin:auto;padding:24px;width:min(94vw,560px);max-height:90vh;overflow:auto}
+#requestComposer{width:min(96vw,920px)}
+#requestComposer:not([open]){display:none!important}
+#requestComposer .request-form{padding:10px 0}
+#supplierDialog #matches{display:grid;max-height:48vh;overflow:auto}
+#matches .checkline{white-space:normal;overflow-wrap:anywhere}
+#actionBox form{display:grid;gap:12px}
+#actionBox h2,#supplierDialog h2{margin-bottom:16px;white-space:pre-line;font-size:19px;overflow-wrap:anywhere}
+#actionBox label{margin:0}
+#actionBox input[type=file]{padding:10px!important}
+body .optional{display:inline;font-size:12px;font-weight:400;color:inherit;opacity:.8}
+.extraLine{display:grid;grid-template-columns:2fr 1fr 1.5fr;gap:12px;padding:12px 0;border-top:1px solid #8899aa55}
+.extraLine label:nth-child(4){grid-column:span 2}
+#extraLines:empty{display:none}
+#monitor{background:linear-gradient(120deg,#1646c5,#008cce);padding-right:20px}
+@media(min-width:950px){.shortcuts{grid-template-columns:repeat(3,1fr)}}
+@media(max-width:949px){.shortcuts{grid-template-columns:1fr}}
+@media(max-width:640px){.extraLine{display:flex;flex-direction:column}}
+@media print{
+ body .vhead,body .app-shell>main:not([data-page="actualization"]),body .app-shell main[hidden],body .actualization-panel,body dialog,body #toast{display:none!important}
+ body .app-shell,body main[data-page="actualization"]{margin:0!important;padding:0!important}
+}
+
+#supplierDialog #matches input[type=checkbox]{display:inline-block;width:17px;height:17px;flex-shrink:0;margin:0;padding:0}
+#supplierDialog #matches label[hidden]{display:none!important}
+#requestComposer .request-form-grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+#requestComposer .request-form-grid label{min-width:0}
+#requestComposer .request-form-grid select{width:100%}
+@media(max-width:720px){#requestComposer .request-form-grid{grid-template-columns:minmax(0,1fr)}}
