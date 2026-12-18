@@ -135,3 +135,17 @@ body .optional{display:inline;font-size:12px;font-weight:400;color:inherit;opaci
 #requestComposer .request-form-grid label{min-width:0}
 #requestComposer .request-form-grid select{width:100%}
 @media(max-width:720px){#requestComposer .request-form-grid{grid-template-columns:minmax(0,1fr)}}
+
+body dialog .field-label select,body #actionBox select,body #requestComposer select{
+  box-sizing:border-box;width:100%;height:48px!important;min-height:48px;
+  padding:0 32px 0 14px!important;font-size:15px;line-height:normal;display:block;
+}
+body[data-theme=dark] dialog select{color-scheme:dark}
+body[data-theme=dark] dialog option{background:#141c29;color:#e7edf7}
+#newMonitor{width:min(920px,94vw);padding:24px;margin:auto;overflow:auto}
+#newMonitor .refresh-item-head{display:none}
+#newMonitor .refresh-item{border:none;margin:0;padding:16px 0}
+#newMonitor .refresh-item-fields>*{min-width:0}
+#monitorList input,#multiTools input{width:18px;height:18px;vertical-align:middle;accent-color:#2464ea}
+#multiTools{justify-content:space-between}
+#multiTools button:disabled{opacity:.55;cursor:default}

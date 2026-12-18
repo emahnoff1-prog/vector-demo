@@ -1,3 +1,4 @@
+const summaryDay=new Intl.DateTimeFormat('sv-SE',{timeZone:'Europe/Moscow'});
 
 const initialRequests = [
   {id:'ЗК-2026-024',title:'Датчик положения KUKA KR C4',category:'Запчасти KUKA',offers:5,price:42800,status:'Есть предложения',state:'received'},
@@ -65,7 +66,7 @@ function render(query='') {
   const filters=byId('filters');
   const selected=[...filters.children].map(c=>c.value);
   const fields=['author','status','category','module','customer'];
-  filters.innerHTML=fields.map((key,i)=>`<select aria-label="${['Автор','Статус','Категория','Группа','Заказчик'][i]}"><option value="">${['Все авторы','Все статусы','Все категории','Все группы','Все заказчики'][i]}</option>${(key==='module'?moduleOrder:[...new Set(requests.flatMap(r=>key==='category'?positions(r).map(x=>x.category):[r[key]]).filter(Boolean))]).map(x=>`<option value="${escapeHtml(x)}" ${String(x)===selected[i]?'selected':''}>${escapeHtml(key==='module'?group(x):x)}</option>`).join('')}</select>`).join('');
+  filters.innerHTML=fields.map((key,i)=>`<select aria-label="${['Автор','Статус','Категория','Модуль','Заказчик'][i]}"><option value="">${['Все авторы','Все статусы','Все категории','Все модули','Все заказчики'][i]}</option>${(key==='module'?moduleOrder:[...new Set(requests.flatMap(r=>key==='category'?positions(r).map(x=>x.category):[r[key]]).filter(Boolean))]).map(x=>`<option value="${escapeHtml(x)}" ${String(x)===selected[i]?'selected':''}>${escapeHtml(key==='module'?group(x):x)}</option>`).join('')}</select>`).join('');
   const filtered=requests.filter(r=>fields.every((key,i)=>!filters.children[i].value||(key==="category"?positions(r).some(x=>x.category===filters.children[i].value):String(r[key])===filters.children[i].value))&&norm([...positions(r).flatMap(x=>[x.title,x.category]),r.customer,r.author,r.id].join(' ')).includes(norm(query)));
   rows.innerHTML=filtered.map(r=>`<tr><td><span class="request-name">${positions(r).map(x=>escapeHtml(x.title)).join("<br>")}</span><span class="request-id">${summary(r)}</span></td><td>${positions(r).map(x=>Number(x.quantity)).join("<br>")}</td><td><span class="offer-count"><strong>${r.recipients.length}</strong> адресов</span></td><td><span class="offer-count"><strong>${r.responses.length||Number(r.offers)||0}</strong> КП</span></td><td><span class="status ${r.state||'progress'}">${escapeHtml(r.status||'Черновик')}</span></td><td><button class="row-more" title="Открыть сводку запроса" data-id="${escapeHtml(r.id)}">›</button></td></tr>`).join('') || '<tr><td colspan="6" class="empty-row">Нет подходящих запросов.</td></tr>';
   document.getElementById('rowCount').textContent=`Показано ${filtered.length} из ${requests.length}`;
@@ -188,8 +189,21 @@ rf.title.oninput=suggest;
 rf.title.onchange=()=>{rf.title.value=[...requests.map(r=>r.title),...nomenclature.map(n=>n.name)].find(t=>norm(t)===norm(rf.title.value))||rf.title.value};
 rf.category.onchange=resetRecipients;
 byId('filters').onchange=()=>render(byId('searchInput').value);
+
+function updateDailySummary(){
+  const now=new Date();
+  const day=summaryDay.format(now);
+  function isToday(value){
+    const time=Date.parse(value);
+    return Number.isFinite(time)&&summaryDay.format(time)===day;
+  }
+  const created=requests.filter(r=>isToday(r.createdAt||r.created_at)).length;
+  const received=requests.reduce((sum,r)=>sum+r.responses.filter(q=>isToday(q.receivedAt||q.received_at)).length,0);
+  byId('counts').textContent=`Запросов КП: ${created}     Ответов: ${received}`;
+  byId('today').innerHTML=now.toLocaleDateString('ru-RU',{timeZone:'Europe/Moscow',weekday:'short',day:'numeric',month:'long'}).replace(/(\d+)/,'<b>$1</b>').replace(',','');
+}
 function renderOffice(){
-  byId('counts').textContent=`Запросов КП: ${requests.length}     Ответов: ${requests.reduce((n,r)=>n+r.responses.length,0)}`;
+  updateDailySummary();
   byId('adminLink').hidden=currentUser?.role!=='admin';
   byId('settingsLink').hidden=currentUser?.role!=='admin';
   document.querySelector('#profileButton small').textContent=currentUser?.role==='admin'?'Администратор':'Закупщик';
@@ -456,7 +470,7 @@ byId('passForm').onsubmit=async e=>{
     byId('logoutButton').click();
   }catch(err){notice(err.message)}
 };
-byId('today').innerHTML=new Date().toLocaleDateString('ru-RU',{weekday:'short',day:'numeric',month:'long'}).replace(/(\d+)/,'<b>$1</b>').replace(',','');
+setInterval(updateDailySummary,30000);
 byId('compose').onclick=scrollToComposer;
 byId('hideCompose').onclick=()=>byId('requestComposer').close();
 byId('monitor').onclick=()=>showPage('actualization');
